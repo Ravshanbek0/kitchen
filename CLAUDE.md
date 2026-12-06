@@ -51,14 +51,37 @@ docs/                 SPEC.md, DESIGN.md, PROGRESS.md, DECISIONS.md, ARCHITECTUR
 ```
 
 ## Commands
-(Fill these in during phase 00 and keep them current.)
-- Start stack: `…`
-- Backend tests: `…`
-- Frontend tests: `…`
-- Lint / format: `…`
-- Regenerate API client: `…`
-- Seed demo data: `…`
-- Run one app in dev: `…`
+
+Two task runners expose the same targets: **`make <target>`** on Linux/CI, and
+**`./make.ps1 <target>`** on Windows (no `make` needed). Backend commands assume
+the venv at `backend/.venv` is active (or use `backend/.venv/Scripts/python.exe`
+directly on Windows). See docs/DECISIONS.md.
+
+**First-time setup**
+- Copy env: `cp .env.example .env`
+- Backend venv: `cd backend && py -3.12 -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`
+- Frontend deps: `cd frontend && pnpm install`
+- (optional) Git hooks: `pip install pre-commit && pre-commit install`
+
+**Everyday**
+| Task | `make` | `./make.ps1` | raw |
+|---|---|---|---|
+| Start stack (db, redis, minio, api, worker, beat) | `make up` | `./make.ps1 up` | `docker compose -f infra/docker-compose.yml up -d --build` |
+| Stop stack | `make down` | `./make.ps1 down` | `docker compose -f infra/docker-compose.yml down` |
+| Apply migrations | `make migrate` | `./make.ps1 migrate` | `docker compose -f infra/docker-compose.yml exec api python manage.py migrate` |
+| Seed demo data | `make seed` | `./make.ps1 seed` | _(phase 02)_ |
+| All tests | `make test` | `./make.ps1 test` | see rows below |
+| Backend tests | `make test-backend` | `./make.ps1 test-backend` | `cd backend && python -m pytest` |
+| Frontend tests | `make test-frontend` | `./make.ps1 test-frontend` | `pnpm --dir frontend -r test` |
+| Lint (ruff + eslint + tsc) | `make lint` | `./make.ps1 lint` | `cd backend && ruff check .` · `pnpm --dir frontend -r lint && pnpm --dir frontend -r typecheck` |
+| Format (ruff + prettier) | `make fmt` | `./make.ps1 fmt` | `cd backend && ruff format .` · `pnpm --dir frontend format` |
+| Regenerate API client | `make api-client` | `./make.ps1 api-client` | `pnpm --dir frontend --filter @qozon/api generate` (backend must be running) |
+| Build all apps | `make build-frontend` | `./make.ps1 build-frontend` | `pnpm --dir frontend -r build` |
+| Run one app in dev | `make dev-customer` (`-courier`/`-pos`/`-admin`) | `./make.ps1 dev-customer` | `pnpm --dir frontend dev:customer` |
+
+- Health check: `curl localhost:8000/api/v1/health/` → `{"status":"ok","db":true,"redis":true}`
+- API docs (Swagger UI): http://localhost:8000/api/docs/
+- Dev app URLs: customer http://localhost:5173 · courier :5174 · pos :5175 · admin :5176
 
 ## Rules
 

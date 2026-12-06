@@ -1,0 +1,15 @@
+{
+  "appName": "Qozon",
+  "language": "O'zbekcha",
+  "apps": {
+    "customer": "Mijoz",
+    "courier": "Kuryer",
+    "pos": "Kassa",
+    "admin": "Admin"
+  },
+  "health": {
+    "checking": "Tekshirilmoqda…",
+    "ok": "Tizim ishlayapti",
+    "down": "Serverga ulanmadi"
+  }
+}

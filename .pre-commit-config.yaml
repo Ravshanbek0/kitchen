@@ -1,0 +1,37 @@
+# Qozon pre-commit hooks. Install once: `pip install pre-commit && pre-commit install`.
+# Backend: ruff (lint + format). Frontend: prettier + eslint.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.7.4
+    hooks:
+      - id: ruff
+        name: ruff (backend lint)
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        name: ruff (backend format)
+        files: ^backend/
+
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.4.2
+    hooks:
+      - id: prettier
+        name: prettier (frontend format)
+        files: ^frontend/.*\.(ts|tsx|js|jsx|json|css|md|ya?ml)$
+        exclude: ^frontend/.*\.d\.ts$
+
+  - repo: https://github.com/pre-commit/mirrors-eslint
+    rev: v9.17.0
+    hooks:
+      - id: eslint
+        name: eslint (frontend lint)
+        files: ^frontend/.*\.(ts|tsx)$
+        types: [file]
+        additional_dependencies:
+          - eslint@9.17.0
+          - typescript@5.7.2
+          - typescript-eslint@8.18.1
+          - "@eslint/js@9.17.0"
+          - eslint-plugin-react-hooks@5.1.0
+          - eslint-plugin-react-refresh@0.4.16
+          - globals@15.14.0
