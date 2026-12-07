@@ -1,7 +1,0 @@
-packages:
-  - "apps/*"
-  - "packages/*"
-
-# Allow esbuild (via Vite/Vitest) to run its install script.
-allowBuilds:
-  esbuild: true
