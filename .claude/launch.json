@@ -1,0 +1,59 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "D:\\Frontend\\IMSoft\\kitchen\\backend\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["D:\\Frontend\\IMSoft\\kitchen\\backend\\manage.py", "runserver", "0.0.0.0:8000"],
+      "port": 8000
+    },
+    {
+      "name": "customerApp",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/customerApp", "run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "delivery",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/delivery", "run", "dev"],
+      "port": 5174
+    },
+    {
+      "name": "kassa",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/kassa", "run", "dev"],
+      "port": 5175
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/admin", "run", "dev"],
+      "port": 5176
+    },
+    {
+      "name": "waiter",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/waiter", "run", "dev"],
+      "port": 5177
+    },
+    {
+      "name": "platform",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/platform", "run", "dev"],
+      "port": 5178
+    },
+    {
+      "name": "warehouse",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/warehouse", "run", "dev"],
+      "port": 5179
+    },
+    {
+      "name": "kitchen",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend/kitchen", "run", "dev"],
+      "port": 5180
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Fallback — har bir frontend/backend papkasi o'z .gitignore'iga ega,
+# lekin yangi papka qo'shilganda ham node_modules/venv/dist tasodifan
+# commit bo'lib ketmasligi uchun shu umumiy qoidalar ham bor.
+
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
