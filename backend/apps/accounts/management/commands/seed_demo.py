@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
@@ -26,7 +29,37 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.seed_qozon()
         self.seed_bellissimo()
+        self.seed_777()
         self.stdout.write(self.style.SUCCESS("Ma'lumotlar tayyor."))
+
+    def seed_777(self):
+        data = json.loads((Path(__file__).resolve().parents[2] / "seed_data" / "demo_777.json").read_text(encoding="utf-8"))
+        restaurant, _ = Restaurant.objects.update_or_create(slug=data["restaurant"]["slug"], defaults=data["restaurant"])
+        cats = {
+            c["name"]: MenuCategory.objects.update_or_create(restaurant=restaurant, name=c["name"], defaults={"sort_order": c["sort_order"]})[0]
+            for c in data["categories"]
+        }
+        for p in data["products"]:
+            p = dict(p)
+            name, category = p.pop("name"), cats.get(p.pop("category"))
+            Product.objects.update_or_create(restaurant=restaurant, name=name, defaults={**p, "category": category})
+        for b in data["banners"]:
+            b = dict(b)
+            Banner.objects.update_or_create(restaurant=restaurant, title=b.pop("title"), defaults=b)
+        for t in data["tables"]:
+            t = dict(t)
+            Table.objects.update_or_create(restaurant=restaurant, number=t.pop("number"), defaults=t)
+        for i in data["ingredients"]:
+            i = dict(i)
+            Ingredient.objects.update_or_create(restaurant=restaurant, name=i.pop("name"), defaults=i)
+
+        R = Profile.Role
+        make_staff("777_admin", "777admin_1234", R.RESTAURANT_ADMIN, restaurant, "Demo admin", "+998 90 777 00 01")
+        make_staff("777_kassa1", "777kassa_1234", R.CASHIER, restaurant, "Demo kassir", "+998 90 777 00 02")
+        make_staff("777_oshxona1", "777oshxona_1234", R.KITCHEN, restaurant, "Demo oshpaz", "+998 90 777 00 03")
+        make_staff("777_afitsant", "777afitsant_1234", R.WAITER, restaurant, "Demo ofitsiant", "+998 90 777 00 04")
+        make_staff("777_kuryer", "777kuryer_1234", R.COURIER, restaurant, "Demo kuryer", "+998 90 777 00 05")
+        make_staff("777_omborchi", "777omborchi_1234", R.WAREHOUSE_KEEPER, restaurant, "Demo omborchi", "+998 90 777 00 06")
 
     # ------------------------------------------------------------------
     # QOZON — platformaning to'liq jihozlangan "haqiqiy" restorani
