@@ -65,7 +65,7 @@ export default function Dashboard({ liveOrders, products, couriers, onGo }) {
 
           <section className="table-card">
             <div className="table-toolbar">
-              <h3 style={{ font: "800 14px Manrope,sans-serif" }}>So‘nggi buyurtmalar</h3>
+              <h3 style={{ font: "800 14px 'Bricolage Grotesque',sans-serif" }}>So‘nggi buyurtmalar</h3>
               <button className="panel-link" onClick={() => onGo("orders")}>Barchasi <ChevronRight size={14} /></button>
             </div>
             <div className="table-wrap">

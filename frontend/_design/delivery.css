@@ -1,0 +1,62 @@
+/* ===== KURYER: qorong'i sidebar, aniq ierarxiya ===== */
+:root{background:var(--bg)}
+body{background:var(--bg)}
+.sidebar{background:linear-gradient(180deg,#1b1713,#14110d);border-right:1px solid rgba(255,255,255,.06)}
+.brand b{color:#fff}.brand small{color:#7d756a;font-weight:600}
+.courier-mini{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.courier-mini b{color:#fff}.courier-mini small{color:#8a8378}.courier-mini>svg{color:#80786c}
+.online-dot{background:var(--ok);box-shadow:0 0 0 3px rgba(23,160,90,.25)}
+.avatar,.top-avatar{background:linear-gradient(145deg,#ffd9c7,#ffb99c);color:#7a2f12}
+.nav-caption{color:#6f685c;font-weight:600;letter-spacing:.1em}
+.side-nav button{color:#b9b1a4;font-weight:500;border-radius:12px}
+.side-nav button svg{color:#80786c}
+.side-nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.side-nav button.active{background:linear-gradient(90deg,rgba(255,106,61,.22),rgba(255,106,61,.06));color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,106,61,.3)}
+.side-nav button.active svg{color:var(--ember)}
+.side-nav button i,.mobile-nav i{background:var(--ember)}
+.support-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.support-card b{color:#fff}.support-card p{color:#8a8378}.support-card button{color:#ffa98a}
+.support-icon{background:rgba(255,106,61,.2);color:#ffb094}
+.side-logout{color:#8a8378}.side-logout:hover{color:#fff}.version{color:#5f584e}
+
+.topbar{background:rgba(246,243,237,.85);border-bottom:1px solid var(--line)}
+.crumb b{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.02em}
+.notification-btn{background:var(--surface);border-radius:12px}.notification-btn i{background:var(--ember)}
+.eyebrow{color:var(--ember-d);font-weight:600;letter-spacing:.12em}
+.page-title h1{letter-spacing:-.045em}
+.shift-toggle{border-radius:16px;box-shadow:var(--sh-1)}
+.shift-toggle.is-online>span i{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.shift-toggle.is-online button{background:var(--ember-soft);color:var(--ember-ink)}
+
+.order-row,.table-order{transition:background .15s}
+.order-row:hover,.table-order:hover{background:var(--surface-2)}
+.order-symbol{background:var(--ember-soft);color:var(--ember-d);border-radius:12px}
+.order-price b,.goal-number,.orders-total b{color:var(--ember-d)}
+.count-pill{background:var(--ember-soft);color:var(--ember-ink)}
+.row-open{background:var(--line-2);color:var(--text-2);border-radius:9px}.row-open:hover{background:var(--ember-soft);color:var(--ember-d)}
+.orders-table-head{background:var(--surface-2);color:var(--muted);font-weight:600}
+.map-preview{border-radius:16px;background:#ece8de}
+.route-line path{stroke:var(--ember)}
+.pin-start{background:var(--ink)}.pin-end{background:var(--ember)}
+.map-distance{color:var(--ember-ink);border-radius:10px}
+.map-locate{color:var(--ember-d)}
+.legend-dot.green{background:var(--ink)}.legend-dot.orange{background:var(--ember)}
+.progress i{background:linear-gradient(90deg,var(--ember),#ffb84d)}
+.goal-bottom span{color:var(--ok-ink)}
+.earnings-highlight{background:radial-gradient(380px 220px at 100% 0%,rgba(255,106,61,.4),transparent 70%),linear-gradient(160deg,#241f19,#14110d);border-radius:22px;box-shadow:var(--sh-3)}
+.earnings-label,.chart-days{color:#b9b1a4}.earnings-change{color:#6fe0a0}
+.profile-cover{background:linear-gradient(110deg,#fff0e9,#fbf8f2)}
+.profile-avatar-large{background:linear-gradient(145deg,#ffd9c7,#ffb99c);color:#7a2f12;border-radius:20px}
+.availability-dot.on{background:var(--ok);box-shadow:0 0 0 4px var(--ok-soft)}
+.availability-btn.start,.primary-action{background:linear-gradient(180deg,#ff7a50,var(--ember-d))}
+.availability-btn{background:var(--ember-soft);color:var(--ember-ink);border-radius:12px}
+.action-tip{background:var(--ember-soft);color:var(--ember-ink);border-radius:12px}.green-tip{background:var(--ok-soft);color:var(--ok-ink)}
+.payment-select button{border-radius:12px}.payment-select button.chosen{border-color:var(--ember);background:var(--ember-soft);color:var(--ember-ink)}
+.contact-actions a,.contact-actions button{border-radius:12px;color:var(--text-2)}
+.route-icon.restaurant{background:var(--line-2);color:var(--ink)}.route-icon.destination{background:var(--ember-soft);color:var(--ember-d)}
+.back-link{color:var(--ember-d)}
+.distance-chip{background:var(--line-2);color:var(--text-2);border-radius:10px}
+.customer-note{background:var(--warn-soft);color:var(--warn-ink);border-radius:12px}
+.mobile-nav{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.mobile-nav button.active{color:var(--ember-d)}.mobile-nav button.active:before{background:var(--ember)}
+.toast{background:rgba(22,19,15,.94);box-shadow:var(--sh-3)}

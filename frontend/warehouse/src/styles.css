@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family="Bricolage Grotesque":wght@400;500;600;700;800&display=swap');
 
 :root{
-  font-family:"DM Sans",sans-serif;color:#20251F;background:#F5F1E8;font-synthesis:none;text-rendering:optimizeLegibility;
+  font-family:Inter,sans-serif;color:#20251F;background:#F5F1E8;font-synthesis:none;text-rendering:optimizeLegibility;
   --ink:#20251F; --orange:#D85B36; --orange-dark:#bf4929; --orange-soft:#fde8d4; --green:#4b7a3f;
   --line:#e7e2d4; --paper:#fff; --soft:#efeadb; --muted:#6d7366;
   --shadow:0 12px 32px -8px #20251f26,0 2px 8px #20251f10;
@@ -20,15 +20,15 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .login-aside::before{content:"";position:absolute;inset:-40% -20% auto auto;width:420px;height:420px;background:radial-gradient(circle,#d85b3633,transparent 70%);border-radius:50%}
 .login-aside::after{content:"";position:absolute;inset:auto auto -30% -15%;width:360px;height:360px;background:radial-gradient(circle,#4b7a3f28,transparent 70%);border-radius:50%}
 .login-aside-mark{width:56px;height:56px;border-radius:16px;background:var(--orange);color:#fff;display:grid;place-items:center;margin-bottom:28px;position:relative;box-shadow:0 10px 26px #d85b3650}
-.login-aside h2{font:800 30px/1.25 Manrope,sans-serif;letter-spacing:-.8px;margin:0 0 14px;position:relative;max-width:360px}
+.login-aside h2{font:800 30px/1.25 "Bricolage Grotesque",sans-serif;letter-spacing:-.8px;margin:0 0 14px;position:relative;max-width:360px}
 .login-aside>p{font-size:15px;line-height:1.65;color:#c7cbbe;margin:0 0 28px;position:relative;max-width:360px}
 .login-main{display:flex;align-items:center;justify-content:center;padding:32px;background:#F5F1E8}
 .login-card{width:min(400px,100%);background:#fff;border-radius:20px;padding:40px 36px;box-shadow:var(--shadow-lg);border:1px solid var(--line)}
 .login-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
-.login-brand-mark{width:44px;height:44px;border-radius:13px;background:var(--orange);color:#fff;display:grid;place-items:center;font:800 20px Manrope,sans-serif}
-.login-brand b{font:800 19px Manrope,sans-serif;display:block;letter-spacing:-.5px}
+.login-brand-mark{width:44px;height:44px;border-radius:13px;background:var(--orange);color:#fff;display:grid;place-items:center;font:800 20px "Bricolage Grotesque",sans-serif}
+.login-brand b{font:800 19px "Bricolage Grotesque",sans-serif;display:block;letter-spacing:-.5px}
 .login-brand small{font-size:11px;letter-spacing:1.6px;color:#9aa093;font-weight:800}
-.login-card h1{font:800 25px Manrope,sans-serif;margin:4px 0 6px;letter-spacing:-.5px}
+.login-card h1{font:800 25px "Bricolage Grotesque",sans-serif;margin:4px 0 6px;letter-spacing:-.5px}
 .login-card>p{font-size:14px;color:var(--muted);margin:0 0 22px;line-height:1.5}
 .login-card label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.5px;color:#8b9382;margin:16px 0 8px}
 .text-input{width:100%;height:50px;border:1.5px solid #e4ded0;border-radius:11px;padding:0 16px;font-size:15.5px;color:var(--ink);background:#fcfdfb;transition:.15s}
@@ -46,7 +46,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .register-card{width:100%;max-width:420px;background:#fff;border-radius:22px;padding:34px 30px;box-shadow:var(--shadow-lg);border:1px solid var(--line)}
 .register-status-card{text-align:center}
 .register-done-mark{width:52px;height:52px;border-radius:50%;background:#e8f3e4;color:#3f6b35;display:grid;place-items:center;margin:0 auto 16px}
-.register-card h1{font:800 21px/1.3 Manrope,sans-serif;margin:0 0 6px;letter-spacing:-.4px}
+.register-card h1{font:800 21px/1.3 "Bricolage Grotesque",sans-serif;margin:0 0 6px;letter-spacing:-.4px}
 .register-sub{font-size:13.5px;color:var(--muted);margin:0 0 22px;line-height:1.55}
 
 /* Asosiy forma — ikki ustunli: chapda brend tanishtiruvi, o'ngda ro'yxatdan o'tish kartasi */
@@ -57,14 +57,14 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .register-aside-glow-a{position:absolute;inset:-35% -15% auto auto;width:360px;height:360px;background:radial-gradient(circle,#d85b3633,transparent 70%);border-radius:50%}
 .register-aside-glow-b{position:absolute;inset:auto auto -30% -20%;width:320px;height:320px;background:radial-gradient(circle,#4b7a3f2c,transparent 70%);border-radius:50%}
 .register-aside-top{display:flex;align-items:center;gap:10px;margin-bottom:26px;position:relative;flex-wrap:wrap}
-.register-aside h2{font:800 27px/1.28 Manrope,sans-serif;letter-spacing:-.6px;margin:0 0 14px;position:relative}
+.register-aside h2{font:800 27px/1.28 "Bricolage Grotesque",sans-serif;letter-spacing:-.6px;margin:0 0 14px;position:relative}
 .register-aside>p{font-size:14.5px;line-height:1.65;color:#c7cbbe;margin:0 0 26px;position:relative}
 .register-benefits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;position:relative}
 .register-benefits li{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#e7e9e1}
 .register-benefits li svg{color:var(--orange);flex:none}
 
 .register-form-panel{padding:48px 44px;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.register-form-panel h1{font:800 24px/1.3 Manrope,sans-serif;margin:0 0 6px;letter-spacing:-.5px}
+.register-form-panel h1{font:800 24px/1.3 "Bricolage Grotesque",sans-serif;margin:0 0 6px;letter-spacing:-.5px}
 .register-form-panel form{width:100%}
 
 .register-brand-row{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
@@ -108,9 +108,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 22px;position:sticky;top:0;z-index:10}
 .icon-btn{width:42px;height:42px;border-radius:11px;background:var(--soft);display:grid;place-items:center;color:var(--ink);transition:.15s}
 .icon-btn:hover{background:#e6e0cf}
-.brand-mini .brand-mark{width:40px;height:40px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;font:800 19px Manrope,sans-serif;box-shadow:0 6px 14px -4px #d85b3660}
+.brand-mini .brand-mark{width:40px;height:40px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;font:800 19px "Bricolage Grotesque",sans-serif;box-shadow:0 6px 14px -4px #d85b3660}
 .topbar-title{flex:1;display:flex;flex-direction:column;line-height:1.3;min-width:0}
-.topbar-title b{font:800 18px Manrope,sans-serif;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-title b{font:800 18px "Bricolage Grotesque",sans-serif;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar-title small{font-size:13px;color:var(--muted)}
 .avatar-btn{display:flex;align-items:center;gap:11px;color:var(--muted);padding:6px;border-radius:12px;transition:.15s}
 .avatar-btn:hover{background:#fbeee8;color:var(--orange-dark)}
@@ -121,7 +121,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 /* ---- Screen / ingredient grid ---- */
 .screen{padding:24px 24px 36px;max-width:1200px;margin:0 auto;width:100%}
 .screen-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
-.screen-head h1{font:800 29px Manrope,sans-serif;margin:0 0 5px;letter-spacing:-.7px}
+.screen-head h1{font:800 29px "Bricolage Grotesque",sans-serif;margin:0 0 5px;letter-spacing:-.7px}
 .screen-head .dot{color:var(--orange)}
 .screen-head p{font-size:14.5px;color:var(--muted);margin:0}
 .screen-head-actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -138,10 +138,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .ingredient-tile.low::before{background:linear-gradient(90deg,var(--orange),#f0a876)}
 .ingredient-tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .ing-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.ing-name{font:800 16px Manrope,sans-serif;letter-spacing:-.2px}
+.ing-name{font:800 16px "Bricolage Grotesque",sans-serif;letter-spacing:-.2px}
 .ing-barcode{font-size:11.5px;color:#9aa093;margin-top:2px}
 .low-badge{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--orange-soft);color:#b5611f;white-space:nowrap;display:flex;align-items:center;gap:4px}
-.ing-stock{font:800 24px Manrope,sans-serif;letter-spacing:-.4px}
+.ing-stock{font:800 24px "Bricolage Grotesque",sans-serif;letter-spacing:-.4px}
 .ing-stock small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
 .ing-threshold{font-size:12.5px;color:var(--muted)}
 .ing-actions{display:flex;gap:8px;margin-top:2px}
@@ -153,7 +153,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .modal-backdrop{position:fixed;inset:0;background:#1a1d16a0;backdrop-filter:blur(3px);z-index:50;display:grid;place-items:center;padding:20px}
 .modal{background:#fff;border-radius:16px;width:min(100%,440px);padding:24px;box-shadow:0 25px 70px #0003;max-height:92vh;overflow-y:auto}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
-.modal-head h2{font:800 19px Manrope,sans-serif}
+.modal-head h2{font:800 19px "Bricolage Grotesque",sans-serif}
 .modal-eyebrow{font-size:12.5px;font-weight:800;letter-spacing:1.4px;color:var(--orange);margin-bottom:6px}
 .modal-close{border:0;background:#f4f2ec;width:31px;height:31px;border-radius:8px;display:grid;place-items:center;color:#72796c}
 .modal-actions{display:flex;gap:10px;margin-top:20px}
@@ -209,14 +209,14 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .active-product-placeholder svg{color:#b7bfa8}
 .active-product-card{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:4px}
 .active-product-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
-.active-product-name{font:800 16px Manrope,sans-serif;letter-spacing:-.2px}
+.active-product-name{font:800 16px "Bricolage Grotesque",sans-serif;letter-spacing:-.2px}
 .active-product-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .active-product-total{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--muted);margin:12px 0;padding-top:12px;border-top:1px dashed var(--line)}
 .active-product-total b{color:var(--ink);font-size:17px}
 
 .receiving-cart{display:flex;flex-direction:column;min-height:0;background:var(--soft);border-radius:14px;padding:14px;border:1px solid var(--line)}
 .receiving-cart-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.receiving-cart-head h3{font:800 15px Manrope,sans-serif;margin:0}
+.receiving-cart-head h3{font:800 15px "Bricolage Grotesque",sans-serif;margin:0}
 .count-chip{background:var(--orange);color:#fff;font-size:12px;font-weight:800;min-width:22px;height:22px;border-radius:999px;display:grid;place-items:center;padding:0 7px}
 .cart-empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13.5px}
 .cart-list{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;margin-bottom:12px}
@@ -230,7 +230,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;backgroun
 .cart-row-remove:hover{background:#fff0ec}
 .cart-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
 .cart-total-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:12px}
-.cart-total-row b{font:800 19px Manrope,sans-serif;color:var(--ink)}
+.cart-total-row b{font:800 19px "Bricolage Grotesque",sans-serif;color:var(--ink)}
 
 @media(max-width:900px){
   .login-screen{grid-template-columns:1fr}

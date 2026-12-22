@@ -1,0 +1,29 @@
+/* ===== OMBOR ===== */
+.topbar{background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.icon-btn{background:var(--line-2);color:var(--ink)}.icon-btn:hover{background:var(--line)}
+.topbar-title b{letter-spacing:-.03em}
+.avatar-btn:hover{background:var(--ember-soft);color:var(--ember-ink)}
+.avatar{background:linear-gradient(145deg,#ffd9c7,#ffb99c);color:#7a2f12}
+.screen-head h1{letter-spacing:-.045em}.screen-head .dot{color:var(--ember)}
+.searchbox{height:52px;border-radius:16px;box-shadow:var(--sh-1)}
+.ingredient-tile{border-radius:22px;padding:18px}
+.ingredient-tile::before{height:5px;background:linear-gradient(90deg,#7fdcaa,var(--ok))}
+.ingredient-tile.low::before{background:linear-gradient(90deg,var(--ember),#ffb27a)}
+.ingredient-tile.low{border-color:#ffd2bf;background:linear-gradient(180deg,#fff9f5,#fff)}
+.ingredient-tile:hover{transform:translateY(-3px);box-shadow:0 22px 44px -22px rgba(22,19,15,.4)}
+.ing-name{letter-spacing:-.03em}
+.ing-stock{font-size:28px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ing-actions button{background:var(--line-2);border-radius:11px;font-weight:600;color:var(--text-2)}
+.ing-actions button:hover{background:var(--line);color:var(--ink)}
+.ing-actions button.danger{color:var(--bad)}.ing-actions button.danger:hover{background:var(--bad-soft)}
+.modal-eyebrow{color:var(--ember-d);font-weight:700;letter-spacing:.1em;font-size:11.5px}
+.btn{border-radius:12px;font-weight:600}
+.btn-ghost{background:var(--line-2);color:var(--ink)}.btn-ghost:hover{background:var(--line)}
+.receive-info{background:var(--surface-2);border-radius:14px}
+.camera-toggle-btn{border-radius:12px}.camera-toggle-btn.active{background:var(--ember);border-color:var(--ember)}
+.camera-scan-wrap{border-radius:18px}
+.active-product-placeholder{background:var(--surface-2);border-radius:18px}
+.active-product-card,.receiving-cart{background:var(--surface-2);border-radius:18px}
+.count-chip{background:var(--ember)}
+.cart-row{border-radius:14px}
+.cart-total-row b{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.03em}

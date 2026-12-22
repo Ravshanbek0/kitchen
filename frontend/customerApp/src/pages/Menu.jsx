@@ -14,7 +14,7 @@ export default function Menu() {
     let list = menu.filter(p => (category === "all" || p.category === category) && p.name.toLowerCase().includes(query.toLowerCase()));
     if (sort === "cheap") list = [...list].sort((a,b) => a.price-b.price);
     if (sort === "expensive") list = [...list].sort((a,b) => b.price-a.price);
-    if (sort === "popular") list = [...list].sort((a,b) => Number(b.popular)-Number(a.popular));
+    if (sort === "popular") list = [...list].sort((a,b) => Number(b.popular)-Number(a.popular) || Number(!!b.imageUrl)-Number(!!a.imageUrl));
     return list;
   }, [menu, category, query, sort]);
   const selectCategory = (id) => { setCategory(id); setParams(id === "all" ? {} : { category: id }); };

@@ -5,6 +5,7 @@ import App from "./App";
 import { AppProvider } from "./context/AppContext";
 import { RestaurantProvider } from "./context/RestaurantContext";
 import "./styles.css";
+import "./modern.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

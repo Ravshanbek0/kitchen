@@ -1,0 +1,42 @@
+/* ===== OFITSIANT (mobil/planshet) ===== */
+.topbar{background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.icon-btn{background:var(--line-2);color:var(--ink)}.icon-btn:hover{background:var(--line)}
+.topbar-title b{letter-spacing:-.03em}
+.avatar-btn:hover{background:var(--ember-soft);color:var(--ember-ink)}
+.avatar{background:linear-gradient(145deg,#ffd9c7,#ffb99c);color:#7a2f12}
+.screen-head h1{letter-spacing:-.045em}.screen-head .dot{color:var(--ember)}
+.zone-label{border-bottom-color:var(--line)}
+.zone-label span{color:var(--muted);font-weight:700;letter-spacing:.1em;font-size:11.5px}
+.table-tile{border-radius:22px;padding:18px}
+.table-tile:hover{transform:translateY(-3px);box-shadow:0 22px 44px -22px rgba(22,19,15,.4)}
+.table-tile.free::before{background:linear-gradient(90deg,#7fdcaa,var(--ok))}
+.table-tile.occupied{border-color:#ffd2bf;background:linear-gradient(180deg,#fff7f2,#fff)}
+.table-tile.occupied::before{background:linear-gradient(90deg,var(--ember),#ffb27a)}
+.table-tile.payment_requested{border-color:#f5c4be;background:linear-gradient(180deg,#fff5f4,#fff)}
+.table-tile.payment_requested::before{background:linear-gradient(90deg,var(--bad),#ff8a7e)}
+.table-tile.mine{box-shadow:0 0 0 2px var(--ember) inset}
+.table-tile.has-ready{box-shadow:0 0 0 2px var(--ok) inset}
+@keyframes readyPulse{0%,100%{box-shadow:0 0 0 2px var(--ok) inset}50%{box-shadow:0 0 0 2px #7fdcaa inset,0 0 24px rgba(23,160,90,.25)}}
+.table-tile-icon{background:var(--line-2);color:var(--text-2);border-radius:12px}
+.table-tile.occupied .table-tile-icon,.table-tile.payment_requested .table-tile-icon{background:var(--ember-soft);color:var(--ember-d)}
+.table-tile-number{font-size:22px;letter-spacing:-.035em}
+.status-pill{background:var(--ok-soft);color:var(--ok-ink)}
+.searchbox{height:52px;border-radius:16px;box-shadow:var(--sh-1)}
+.category-pill{height:44px}
+.product-card{border-radius:20px}.product-image{background:linear-gradient(135deg,#f0e9dc,#e8dfce)}
+.product-title{letter-spacing:-.015em}
+.order-side{border-left:1px solid var(--line);background:var(--surface)}
+.side-head{background:linear-gradient(180deg,var(--surface-2),var(--surface))}
+.chip-btn{background:var(--line-2);color:var(--text-2);font-weight:600}.chip-btn:hover{background:var(--line)}
+.chip-btn.active{background:var(--bad-soft);color:var(--bad)}
+.transfer-pop{border-radius:18px}
+.transfer-pop-item{background:var(--line-2);border-radius:11px}.transfer-pop-item:hover{background:var(--ember-soft);color:var(--ember-ink)}
+.sent-round{background:var(--surface-2);border-radius:16px;border-left:3px solid #d9d1c2}
+.round-serve-btn{background:linear-gradient(180deg,#2fc27a,#12804a);border-radius:12px;box-shadow:0 8px 18px -8px rgba(23,160,90,.7);padding:11px 12px}
+.round-cancel-btn{color:var(--bad)}
+.sent-round-balance{color:var(--bad)}
+.qty-control{background:var(--line-2)}.qty-control button{box-shadow:0 1px 3px rgba(22,19,15,.12)}
+.remove-btn{color:var(--bad)}.remove-btn:hover{background:var(--bad-soft)}
+.side-foot{background:var(--surface);box-shadow:0 -12px 24px -18px rgba(22,19,15,.2)}
+.side-total b{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.03em}
+.offline-banner{background:var(--ink);color:#ffd48a}

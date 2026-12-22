@@ -1,0 +1,63 @@
+/* ===== KASSA / POS ===== */
+.sidebar{background:linear-gradient(180deg,#1b1713,#14110d);border-right:1px solid rgba(255,255,255,.06)}
+.sidebar-toggle{background:rgba(255,255,255,.07);color:#b9b1a4;border-radius:9px}.sidebar-toggle:hover{background:rgba(255,255,255,.14);color:#fff}
+.brand-name{letter-spacing:.06em;font-weight:800}
+.brand-sub,.side-label{color:#7d756a;font-weight:600}
+.nav-item{color:#b9b1a4;font-weight:500;border-radius:12px;height:52px}
+.nav-item svg{color:#80786c}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:linear-gradient(90deg,rgba(255,106,61,.22),rgba(255,106,61,.06));color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,106,61,.3)}
+.nav-item.active svg{color:var(--ember)}
+.nav-count{background:var(--ember)}
+.shift-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.shift-card .shift-progress{background:rgba(255,255,255,.1)}.shift-progress span{background:linear-gradient(90deg,var(--ember),#ffb84d)}
+.shift-caption,.shift-foot{color:#8a8378}
+.live-dot,.summary-update .live-dot{background:var(--ok);box-shadow:0 0 0 3px rgba(23,160,90,.22)}
+.avatar,.top-avatar{background:linear-gradient(145deg,#ffd9c7,#ffb99c);color:#7a2f12}
+.profile-info small{color:#8a8378}
+
+.topbar{background:rgba(246,243,237,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.breadcrumb b{font-size:13px;font-family:"Bricolage Grotesque",Inter,sans-serif}
+.connection{color:var(--ok-ink);font-weight:600}.connection i{background:var(--ok)}
+.page-heading h1{letter-spacing:-.045em}
+.heading-dot{color:var(--ember)}
+.eyebrow{color:var(--ember-d);font-weight:600;letter-spacing:.12em}
+.date-chip{background:var(--surface);border-color:var(--line);border-radius:12px}
+
+.searchbox{height:56px;border-radius:16px;background:var(--surface);box-shadow:var(--sh-1)}
+.searchbox kbd{border-radius:7px;background:var(--surface-2)}
+.filter-btn{border-radius:16px;background:var(--surface)}
+.category-pill{min-height:46px;padding:0 20px}
+.product-card{border-radius:20px}
+.product-image{background:linear-gradient(135deg,#f0e9dc,#e8dfce)}
+.product-title{letter-spacing:-.015em}
+.product-price{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.03em}
+
+.order-panel{border-radius:22px;border-color:var(--line);box-shadow:var(--sh-2)}
+.order-panel h2{letter-spacing:-.03em}
+.cart-thumb{border-radius:12px}
+.cart-empty .empty-bag{background:var(--line-2);color:var(--muted)}
+.total-line strong{font-family:"Bricolage Grotesque",Inter,sans-serif;font-size:20px}
+.checkout-btn{height:56px;font-size:16px;border-radius:15px}
+.hold-btn{border-radius:10px;background:var(--surface)}.hold-btn:hover{border-color:var(--ember);color:var(--ember-d)}
+.held-chip{border-radius:12px;background:var(--surface-2)}.held-resume b{color:var(--ember-d)}
+.pos-hints kbd{border-radius:6px}
+.table-card{border-radius:20px}
+.table-card.occupied{border-color:#ffd2bf;background:linear-gradient(180deg,#fffaf6,#fff)}
+.table-card.payment_requested{border-color:#f5c4be;background:linear-gradient(180deg,#fff6f5,#fff)}
+.table-number{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.03em}
+.table-chip{border-radius:12px}.table-chip.free{border-color:#a8dfc2}
+.table-chip.occupied{border-color:#ffd2bf}.table-chip.payment_requested{border-color:#f5c4be}
+
+.kds-summary{border-radius:18px;background:var(--surface);box-shadow:var(--sh-1)}
+.kds-card{border-radius:16px;box-shadow:var(--sh-1)}
+.kds-card.priority{border-top-color:var(--ember)}
+.advance-btn{border-radius:9px;font-weight:600}
+.advance-btn{background:var(--ember-soft);color:var(--ember-ink)}.advance-btn.preparing{background:var(--warn-soft);color:var(--warn-ink)}.advance-btn.ready{background:var(--ok-soft);color:var(--ok-ink)}
+.status-dot.new{background:var(--ember)}.status-dot.preparing{background:var(--warn)}.status-dot.ready{background:var(--ok)}
+.report-card.dark-report{background:radial-gradient(300px 180px at 100% 0%,rgba(255,106,61,.35),transparent 70%),linear-gradient(160deg,#241f19,#14110d)}
+.bar-track i{background:var(--ok)}.bar-track i.click{background:var(--ember)}.bar-track i.payme{background:var(--warn)}.bar-track i.card{background:#7c7568}
+.detail-side{background:var(--surface-2);border-radius:16px}
+.checkout-total{background:var(--surface-2);border-radius:16px}
+.login-card .login-brand-mark{border-radius:14px}
+.brand-name{font-size:16px;line-height:1.15;letter-spacing:-.02em}
