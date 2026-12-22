@@ -42,6 +42,7 @@ function toViewOrder(o, now) {
       index, name: it.name, qty: it.quantity ?? it.qty ?? 1, price: it.price, ready: !!it.ready,
     })),
     total: o.total,
+    isPaid: !!o.isPaid,
     rawStatus: o.status,
     rawType: o.orderType,
     rawPayment: o.paymentMethod,
@@ -375,7 +376,7 @@ export default function App() {
           ? `Olib ketish vaqti: ${pickupTime}${note.trim() ? ` — ${note.trim()}` : ""}`
           : note,
         items: cart.map((item) => ({ id: item.id, name: item.name, price: item.price, quantity: item.qty })),
-        subtotal, deliveryFee: 0, total,
+        subtotal, deliveryFee: 0, discount, total,
       });
       setRawOrders((list) => [created, ...list]);
       setCart([]);

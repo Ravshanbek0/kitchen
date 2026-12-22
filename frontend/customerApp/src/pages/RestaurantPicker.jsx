@@ -25,7 +25,7 @@ export default function RestaurantPicker() {
           <p>Har bir restoran o'zining menyusi va aksiyalari bilan — birini tanlab buyurtma bering.</p>
         </div>
       </div>
-      {loading && <div className="empty-state"><p>Yuklanmoqda...</p></div>}
+      {loading && <div className="empty-state"><span className="spinner" aria-hidden="true"/><p>Restoranlar yuklanmoqda...</p></div>}
       {!loading && error && <div className="empty-state"><h3>Ulanib bo'lmadi</h3><p>Backend server ishlab turganini tekshiring.</p></div>}
       {!loading && !error && (
         <div className="restaurant-grid">

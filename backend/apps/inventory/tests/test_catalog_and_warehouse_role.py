@@ -76,6 +76,20 @@ def test_ingredient_created_with_new_barcode_is_added_to_catalog(restaurant):
     assert IngredientCatalog.objects.filter(barcode="9991112223334").exists()
 
 
+def test_new_catalog_entry_records_which_restaurant_created_it(restaurant):
+    """Umumiy katalog har qanday restoran tomonidan yozilishi mumkin bo'lgani uchun — xato
+    yoki soxta ma'lumot kiritilsa, kim qo'shganini bilish uchun iz qoldirilishi kerak."""
+    keeper = _warehouse_keeper(restaurant, username="test_omborchi_provenance")
+    client = auth_client(keeper)
+    client.post(
+        "/api/inventory/ingredients/",
+        {"name": "Provenance sinovi", "unit": "dona", "barcode": "5556667778889", "stockQty": 0},
+        format="json",
+    )
+    entry = IngredientCatalog.objects.get(barcode="5556667778889")
+    assert entry.created_by_restaurant_id == restaurant.id
+
+
 def test_ingredient_with_already_known_barcode_does_not_duplicate_catalog(restaurant):
     IngredientCatalog.objects.create(name="Avvaldan bor", unit="dona", barcode="1231231231231")
     keeper = _warehouse_keeper(restaurant, username="test_omborchi3")
@@ -134,6 +148,55 @@ def test_receive_stock_rejects_other_restaurants_ingredient(other_restaurant, in
     assert res.status_code == 404
 
 
+def test_patching_stock_qty_directly_logs_an_adjustment_movement(ingredient):
+    """PATCH orqali stockQty'ni to'g'ridan-to'g'ri o'zgartirish jurnalsiz qolmasligi kerak."""
+    keeper = _warehouse_keeper(ingredient.restaurant, username="test_omborchi8")
+    client = auth_client(keeper)
+    res = client.patch(
+        f"/api/inventory/ingredients/{ingredient.id}/",
+        {"name": ingredient.name, "unit": ingredient.unit, "stockQty": "9999"},
+        format="json",
+    )
+    assert res.status_code == 200
+    ingredient.refresh_from_db()
+    assert ingredient.stock_qty == Decimal("9999")
+    movement = StockMovement.objects.filter(ingredient=ingredient, reason=StockMovement.Reason.ADJUSTMENT).latest("id")
+    assert movement.change_qty == Decimal("9999") - Decimal("50")
+
+
+def test_patching_without_changing_stock_qty_logs_nothing(ingredient):
+    keeper = _warehouse_keeper(ingredient.restaurant, username="test_omborchi9")
+    client = auth_client(keeper)
+    res = client.patch(
+        f"/api/inventory/ingredients/{ingredient.id}/",
+        {"name": "Yangi nom", "unit": ingredient.unit, "stockQty": str(ingredient.stock_qty)},
+        format="json",
+    )
+    assert res.status_code == 200
+    assert not StockMovement.objects.filter(ingredient=ingredient).exists()
+
+
+def test_recreating_a_soft_deleted_ingredient_with_same_name_reactivates_it(ingredient):
+    """O'chirilgan (is_active=False) xomashyo nomini qayta qo'shishga urinilganda, eski
+    unique_together xatosi o'rniga mavjud yozuv qayta jonlantirilishi kerak."""
+    keeper = _warehouse_keeper(ingredient.restaurant, username="test_omborchi10")
+    client = auth_client(keeper)
+    client.delete(f"/api/inventory/ingredients/{ingredient.id}/")
+    ingredient.refresh_from_db()
+    assert ingredient.is_active is False
+
+    res = client.post(
+        "/api/inventory/ingredients/",
+        {"name": ingredient.name, "unit": "kg", "stockQty": 5},
+        format="json",
+    )
+    assert res.status_code == 201
+    ingredient.refresh_from_db()
+    assert ingredient.is_active is True
+    assert ingredient.stock_qty == Decimal("5")
+    assert Ingredient.objects.filter(restaurant=ingredient.restaurant, name=ingredient.name).count() == 1
+
+
 def test_waiter_cannot_receive_stock(ingredient):
     from django.contrib.auth.models import User
 
@@ -142,3 +205,13 @@ def test_waiter_cannot_receive_stock(ingredient):
     client = auth_client(user)
     res = client.post(f"/api/inventory/ingredients/{ingredient.id}/receive/", {"quantity": "5"}, format="json")
     assert res.status_code == 403
+
+
+def test_recipe_item_rejects_negative_quantity_per_unit(admin_user, product, ingredient):
+    client = auth_client(admin_user)
+    res = client.post(
+        "/api/inventory/recipe-items/",
+        {"productId": product.id, "ingredientId": ingredient.id, "quantityPerUnit": "-0.3"},
+        format="json",
+    )
+    assert res.status_code == 400

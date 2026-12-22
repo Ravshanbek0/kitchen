@@ -18,8 +18,10 @@ class Ingredient(models.Model):
     unit = models.CharField(max_length=10, choices=Unit.choices, default=Unit.KG)
     # Qadoqlangan mahsulot (ichimlik va h.k.) bo'lsa — qo'l skaneri bilan tez topish uchun.
     barcode = models.CharField(max_length=64, blank=True, default="")
-    stock_qty = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    low_stock_threshold = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # 3 xonali kasr — StockMovement.change_qty bilan bir xil aniqlikda, aks holda har bir
+    # harakatda yumaloqlash farqi asta-sekin yig'ilib, zaxira hisobini sal-sal siljitib qo'yardi.
+    stock_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0)
+    low_stock_threshold = models.DecimalField(max_digits=10, decimal_places=3, default=0)
     cost_per_unit = models.PositiveIntegerField(default=0, help_text="so'm/birlik — tannarxni hisoblash uchun")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -54,6 +56,13 @@ class IngredientCatalog(models.Model):
     unit = models.CharField(max_length=10, choices=Ingredient.Unit.choices, default=Ingredient.Unit.KG)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     barcode = models.CharField(max_length=64, blank=True, default="")
+    # Yozuvni birinchi marta qo'shgan restoran — umumiy katalog ochiq-shartli (har kim o'z
+    # xomashyosini qo'shganda "o'sadi"), shuning uchun xato/soxta ma'lumot kiritilsa, kim
+    # kiritganini bilish uchun iz (audit) sifatida saqlanadi. Platforma tomonidan oldindan
+    # urug'langan yozuvlar uchun bo'sh (restoranga bog'liq emas).
+    created_by_restaurant = models.ForeignKey(
+        "accounts.Restaurant", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         ordering = ["name"]
@@ -90,6 +99,7 @@ class StockMovement(models.Model):
         SALE = "sale", "Sotuv (buyurtma uchun sarf)"
         WASTE = "waste", "Chiqindi / yaroqsiz"
         ADJUSTMENT = "adjustment", "Qo'lda tuzatish (inventarizatsiya)"
+        CANCELLED = "cancelled", "Bekor qilingan buyurtma — xomashyo qaytarildi"
 
     ingredient = models.ForeignKey(Ingredient, on_delete=models.CASCADE, related_name="movements")
     change_qty = models.DecimalField(max_digits=10, decimal_places=3)

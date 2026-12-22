@@ -7,6 +7,13 @@ Pillow==13.0.0
 drf-spectacular==0.30.0
 requests==2.34.2
 
+# Deploy uchun (Render/Neon kabi production muhitida): WSGI server, static fayllarni
+# o'zi xizmat qilish, va DATABASE_URL orqali Postgres'ga ulanish.
+gunicorn==23.0.0
+whitenoise==6.8.2
+dj-database-url==2.3.0
+psycopg[binary]==3.2.3
+
 # Testlar uchun (ishlab chiqarishga kerak emas)
 pytest==9.2.0
 pytest-django==4.14.0

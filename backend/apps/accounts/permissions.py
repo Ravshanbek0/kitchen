@@ -7,7 +7,12 @@ def _profile(request):
     user = request.user
     if not user or not user.is_authenticated:
         return None
-    return getattr(user, "profile", None)
+    profile = getattr(user, "profile", None)
+    # Restoran platforma tomonidan to'xtatilgan (is_active=False) bo'lsa, uning xodimi
+    # hali ham to'g'ri parol/token bilan kirsa ham — hech qaysi rolga ruxsat berilmaydi.
+    if profile and profile.restaurant_id and not profile.restaurant.is_active:
+        return None
+    return profile
 
 
 class IsRestaurantAdmin(BasePermission):

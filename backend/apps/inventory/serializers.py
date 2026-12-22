@@ -8,9 +8,9 @@ from .models import Ingredient, IngredientCatalog, RecipeItem, StockMovement
 
 
 class IngredientSerializer(serializers.ModelSerializer):
-    stockQty = serializers.DecimalField(source="stock_qty", max_digits=10, decimal_places=2)
+    stockQty = serializers.DecimalField(source="stock_qty", max_digits=10, decimal_places=3)
     lowStockThreshold = serializers.DecimalField(
-        source="low_stock_threshold", max_digits=10, decimal_places=2, required=False, default=0
+        source="low_stock_threshold", max_digits=10, decimal_places=3, required=False, default=0
     )
     costPerUnit = serializers.IntegerField(source="cost_per_unit", required=False, default=0)
     barcode = serializers.CharField(required=False, allow_blank=True, default="")
@@ -48,7 +48,9 @@ class RecipeItemSerializer(serializers.ModelSerializer):
     ingredientId = serializers.PrimaryKeyRelatedField(source="ingredient", queryset=Ingredient.objects.all())
     ingredientName = serializers.CharField(source="ingredient.name", read_only=True)
     ingredientUnit = serializers.CharField(source="ingredient.unit", read_only=True)
-    quantityPerUnit = serializers.DecimalField(source="quantity_per_unit", max_digits=10, decimal_places=3)
+    quantityPerUnit = serializers.DecimalField(
+        source="quantity_per_unit", max_digits=10, decimal_places=3, min_value=Decimal("0.001")
+    )
 
     class Meta:
         model = RecipeItem

@@ -54,6 +54,21 @@ class IngredientListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(barcode=barcode)
         return qs
 
+    def create(self, request, *args, **kwargs):
+        restaurant = request.user.profile.restaurant
+        name = str(request.data.get("name", "")).strip()
+        existing = Ingredient.objects.filter(restaurant=restaurant, name=name, is_active=False).first()
+        if existing:
+            # Avval o'chirilgan (is_active=False) xomashyo bo'lsa — restaurant+name
+            # unique_together cheklovi tufayli xuddi shu nom bilan yangisini yaratib
+            # bo'lmas edi. Shuning uchun duplikat yaratish o'rniga shu yozuvni
+            # yangi qiymatlar bilan qayta jonlantiramiz.
+            serializer = self.get_serializer(existing, data=request.data)
+            serializer.is_valid(raise_exception=True)
+            serializer.save(is_active=True)
+            return Response(serializer.data, status=201)
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         ingredient = serializer.save(restaurant=self.request.user.profile.restaurant)
         # Shtrix kod bilan qo'shilgan mahsulot umumiy katalogda hali yo'q bo'lsa — keyingi
@@ -61,7 +76,12 @@ class IngredientListCreateView(generics.ListCreateAPIView):
         # real qo'llanishdan "o'sadi", soxta/tasdiqlanmagan ma'lumot bilan to'ldirilmaydi).
         if ingredient.barcode and not IngredientCatalog.objects.filter(barcode=ingredient.barcode).exists():
             IngredientCatalog.objects.get_or_create(
-                name=ingredient.name, defaults={"unit": ingredient.unit, "barcode": ingredient.barcode}
+                name=ingredient.name,
+                defaults={
+                    "unit": ingredient.unit,
+                    "barcode": ingredient.barcode,
+                    "created_by_restaurant": ingredient.restaurant,
+                },
             )
 
 
@@ -71,6 +91,22 @@ class IngredientDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Ingredient.objects.filter(restaurant=self.request.user.profile.restaurant)
+
+    def perform_update(self, serializer):
+        # Bu yerda (nom/shtrix kod/chegara tahrirlash paytida) stockQty ham birga
+        # yuborilib, jurnalsiz o'zgarib ketmasligi uchun — qiymat chindan o'zgarsa,
+        # farqni StockMovement'ga "qo'lda tuzatish" sifatida yozib qo'yamiz.
+        previous_qty = serializer.instance.stock_qty
+        instance = serializer.save()
+        change = instance.stock_qty - previous_qty
+        if change != 0:
+            StockMovement.objects.create(
+                ingredient=instance,
+                change_qty=change,
+                reason=StockMovement.Reason.ADJUSTMENT,
+                note="Xomashyo tahrirlash oynasidan qo'lda tuzatildi",
+                created_by=self.request.user,
+            )
 
     def perform_destroy(self, instance):
         instance.is_active = False

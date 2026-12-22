@@ -241,6 +241,21 @@ def test_pay_rejects_when_no_open_bill(admin_user, restaurant):
     assert res.status_code == 400
 
 
+def test_settle_rejects_an_unknown_payment_method(admin_user, restaurant, product):
+    table = Table.objects.create(restaurant=restaurant, number="1")
+    order = Order.objects.create(
+        restaurant=restaurant, table=table, order_type=Order.OrderType.DINE_IN, is_paid=False,
+        status=Order.Status.DELIVERED,
+        customer_name="Stol 1", items=[{"id": product.id, "name": product.name, "price": product.price, "quantity": 1}],
+        subtotal=product.price, total=product.price,
+    )
+    client = auth_client(admin_user)
+    res = client.post(f"/api/tables/{table.id}/settle/", {"paymentMethod": "bitcoin_xyz"}, format="json")
+    assert res.status_code == 400
+    order.refresh_from_db()
+    assert order.is_paid is False
+
+
 def test_request_payment_toggles_status(admin_user, restaurant, product):
     table = Table.objects.create(restaurant=restaurant, number="1")
     Order.objects.create(

@@ -13,10 +13,18 @@ function isSameDay(iso, ref) {
 
 export default function ReportsPage({ orders, time, cashierName }) {
   const todays = orders.filter((o) => isSameDay(o.rawCreatedAt, time));
+  // Daromad — to'langan va bekor qilinmagan buyurtmalar bo'yicha (admin panelidagi bilan
+  // bir xil formula). Avval bu yerda faqat "delivered" holatidagilar hisoblanar edi — stolda
+  // ovqat yeb o'tirgan, hali hisobini yopmagan mijoz "delivered"ga tushib ketgani uchun pul
+  // kelmasdan turib daromadga qo'shilib ketar, aksincha hisobi yopilgan ammo holati hali
+  // "delivered"ga yetmagan buyurtma esa tushib qolar edi.
+  const paid = todays.filter((o) => o.rawStatus !== "cancelled" && o.isPaid);
+  // Topshirish vaqti faqat haqiqatan "delivered"ga yetgan buyurtmalar bo'yicha o'lchanadi —
+  // bu pul emas, xizmat tezligi ko'rsatkichi.
   const delivered = todays.filter((o) => o.rawStatus === "delivered");
 
-  const revenue = delivered.reduce((sum, o) => sum + getOrderTotal(o), 0);
-  const cashRevenue = delivered
+  const revenue = paid.reduce((sum, o) => sum + getOrderTotal(o), 0);
+  const cashRevenue = paid
     .filter((o) => (o.rawPayment || "cash") === "cash")
     .reduce((sum, o) => sum + getOrderTotal(o), 0);
 
@@ -32,7 +40,7 @@ export default function ReportsPage({ orders, time, cashierName }) {
     { label: "O'RTACHA VAQT", value: avgMinutes != null ? `${avgMinutes} daq.` : "—", Icon: Clock3, className: "", foot: "Qabuldan topshirishgacha" },
   ];
 
-  const paymentGroups = delivered.reduce((acc, o) => {
+  const paymentGroups = paid.reduce((acc, o) => {
     const key = o.rawPayment || "cash";
     acc[key] = (acc[key] || 0) + getOrderTotal(o);
     return acc;
@@ -46,7 +54,7 @@ export default function ReportsPage({ orders, time, cashierName }) {
       pct: revenue > 0 ? Math.round((amount / revenue) * 100) : 0,
     }));
 
-  const typeGroups = delivered.reduce((acc, o) => {
+  const typeGroups = paid.reduce((acc, o) => {
     acc[o.type] = acc[o.type] || { count: 0, amount: 0 };
     acc[o.type].count += 1;
     acc[o.type].amount += getOrderTotal(o);

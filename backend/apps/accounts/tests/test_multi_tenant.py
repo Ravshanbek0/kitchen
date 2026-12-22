@@ -61,3 +61,51 @@ def test_unauthenticated_request_is_rejected(product):
     client = APIClient()
     res = client.get("/api/accounts/products/?all=1")
     assert res.status_code == 401
+
+
+def test_admin_cannot_bind_own_product_to_another_restaurants_category(admin_user, product, other_restaurant):
+    """categoryId orqali o'z taomini boshqa restoranning bo'limiga bog'lab qo'ya olmasligi kerak."""
+    other_category = MenuCategory.objects.create(restaurant=other_restaurant, name="Begona bo'lim")
+
+    client = auth_client(admin_user)
+    res = client.patch(f"/api/accounts/products/{product.id}/", {"categoryId": other_category.id}, format="json")
+
+    assert res.status_code == 400
+    product.refresh_from_db()
+    assert product.category_id != other_category.id
+
+
+def test_admin_cannot_create_product_in_another_restaurants_category(admin_user, other_restaurant):
+    other_category = MenuCategory.objects.create(restaurant=other_restaurant, name="Begona bo'lim")
+
+    client = auth_client(admin_user)
+    res = client.post(
+        "/api/accounts/products/",
+        {"name": "Taom", "price": 1000, "categoryId": other_category.id},
+        format="json",
+    )
+    assert res.status_code == 400
+
+
+def test_suspended_restaurant_staff_loses_access(admin_user, restaurant, product):
+    """Platforma restoranni to'xtatsa (is_active=False), xodimning to'g'ri tokeni
+    bo'lsa ham hech qaysi API'ga ruxsat berilmasligi kerak."""
+    client = auth_client(admin_user)
+    assert client.get("/api/accounts/products/?all=1").status_code == 200
+
+    restaurant.is_active = False
+    restaurant.save(update_fields=["is_active"])
+
+    res = client.get("/api/accounts/products/?all=1")
+    assert res.status_code == 403
+
+
+def test_suspended_restaurant_staff_cannot_log_in(admin_user, restaurant):
+    restaurant.is_active = False
+    restaurant.save(update_fields=["is_active"])
+
+    client = APIClient()
+    res = client.post(
+        "/api/auth/staff/login/", {"username": admin_user.username, "password": "parol12345"}, format="json"
+    )
+    assert res.status_code == 403

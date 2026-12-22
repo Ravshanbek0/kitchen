@@ -55,7 +55,7 @@ export default function Layout({ children }) {
         <div className="footer-inner">
           <Link to="/" className="brand"><span className="brand-mark">{initial}</span><span>{name}<small>ONLAYN BUYURTMA</small></span></Link>
           <p>Yaxshi ta'm — yaxshi kayfiyatdan boshlanadi.</p>
-          <span>© 2026 {name}. Demo loyiha.</span>
+          <span>© 2026 {name}. Barcha huquqlar himoyalangan.</span>
         </div>
       </footer>
 

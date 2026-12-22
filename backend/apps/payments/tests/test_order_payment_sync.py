@@ -18,7 +18,10 @@ def auth_client(user):
     return client
 
 
-def test_public_cash_order_gets_paid_amount_and_payment_record(restaurant, product):
+def test_public_cash_order_is_not_paid_until_checkout(restaurant, product):
+    """Mijoz ilovasidan kelgan naqd pul buyurtmasi checkout paytida HALI to'langan
+    bo'lmasligi kerak — pul hali olinmagan (avval bu yerda is_paid=True soxta qo'yilgan,
+    haqiqiy xato edi)."""
     customer = Customer.objects.create(phone="+998900000777", is_verified=True)
     client = APIClient()
     payload = {
@@ -34,6 +37,32 @@ def test_public_cash_order_gets_paid_amount_and_payment_record(restaurant, produ
     assert res.status_code == 201
 
     order = Order.objects.get(order_id=res.json()["id"])
+    assert order.is_paid is False
+    assert not Payment.objects.filter(order=order).exists()
+
+
+def test_public_cash_order_becomes_paid_only_when_handed_over(admin_user, restaurant, product):
+    customer = Customer.objects.create(phone="+998900000780", is_verified=True)
+    client = APIClient()
+    payload = {
+        "restaurantSlug": restaurant.slug,
+        "customerToken": customer.token,
+        "orderType": "pickup",
+        "paymentMethod": "cash",
+        "customerName": "Ravshan",
+        "phone": customer.phone,
+        "items": [{"id": product.id, "quantity": 2}],
+    }
+    res = client.post("/api/orders/", payload, format="json")
+    order = Order.objects.get(order_id=res.json()["id"])
+
+    staff = auth_client(admin_user)
+    staff.post(f"/api/orders/{order.order_id}/status/", {"status": "preparing"}, format="json")
+    staff.post(f"/api/orders/{order.order_id}/status/", {"status": "ready"}, format="json")
+    res = staff.post(f"/api/orders/{order.order_id}/status/", {"status": "delivered"}, format="json")
+    assert res.status_code == 200
+
+    order.refresh_from_db()
     assert order.is_paid is True
     assert order.paid_amount == order.total == product.price * 2
 
@@ -41,6 +70,26 @@ def test_public_cash_order_gets_paid_amount_and_payment_record(restaurant, produ
     assert payment.provider == "cash"
     assert payment.status == Payment.Status.PAID
     assert payment.amount == order.total
+
+
+def test_public_click_order_is_never_marked_paid_without_real_gateway(restaurant, product):
+    """Click/Payme hali ulanmagani uchun soxta 'to'landi' hech qachon qo'yilmasligi kerak."""
+    customer = Customer.objects.create(phone="+998900000781", is_verified=True)
+    client = APIClient()
+    payload = {
+        "restaurantSlug": restaurant.slug,
+        "customerToken": customer.token,
+        "orderType": "pickup",
+        "paymentMethod": "click",
+        "customerName": "Ravshan",
+        "phone": customer.phone,
+        "items": [{"id": product.id, "quantity": 1}],
+    }
+    res = client.post("/api/orders/", payload, format="json")
+    assert res.status_code == 201
+    order = Order.objects.get(order_id=res.json()["id"])
+    assert order.is_paid is False
+    assert not Payment.objects.filter(order=order).exists()
 
 
 def test_public_order_payment_sync_is_idempotent_on_retry(restaurant, product):
@@ -51,7 +100,7 @@ def test_public_order_payment_sync_is_idempotent_on_retry(restaurant, product):
         restaurant=restaurant, order_type=Order.OrderType.PICKUP, customer=customer,
         payment_method=Order.PaymentMethod.CASH, customer_name="Ravshan", phone=customer.phone,
         items=[{"id": product.id, "name": product.name, "price": product.price, "quantity": 1}],
-        subtotal=product.price, total=product.price,
+        subtotal=product.price, total=product.price, is_paid=True,
     )
     from apps.orders.views import _sync_cash_payment
 

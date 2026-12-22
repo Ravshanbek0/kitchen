@@ -3,8 +3,8 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_URL}/api${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
   });
   let data = {};
   try {
@@ -32,5 +32,8 @@ export const api = {
   verifyOtp: (phone, code, name) =>
     request("/auth/customer/verify-otp/", { method: "POST", body: JSON.stringify({ phone, code, name }) }),
   createOrder: (payload) => request("/orders/", { method: "POST", body: JSON.stringify(payload) }),
-  getOrder: (id, customerToken) => request(`/orders/${id}/?token=${encodeURIComponent(customerToken || "")}`),
+  // Token URL'da (?token=...) emas, maxsus sarlavhada yuboriladi — aks holda server/proksi
+  // loglarida ochiq qolib ketar edi (loglar odatda so'rov manzilini saqlaydi).
+  getOrder: (id, customerToken) =>
+    request(`/orders/${id}/`, { headers: customerToken ? { "X-Customer-Token": customerToken } : {} }),
 };

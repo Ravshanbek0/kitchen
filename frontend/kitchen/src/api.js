@@ -1,13 +1,42 @@
 // QOZON backend (Django + DRF) bilan aloqa — faqat shu fayl orqali.
-import { getAuth, clearAuth } from "./auth";
+import { getAuth, setAuth, clearAuth } from "./auth";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+// Access token 12 soatdan keyin eskiradi. Avval shu payt xodim darhol tizimdan chiqarib
+// yuborilar edi — endi saqlangan refresh token (14 kun) bilan yangi access token so'raladi,
+// smena davomida qayta login qilishga hojat qolmaydi. Bir nechta so'rov bir vaqtda 401
+// olsa ham, faqat bitta /refresh/ chaqiruvi yuboriladi (refreshPromise orqali ulashiladi).
+let refreshPromise = null;
+async function refreshAccessToken(refreshToken) {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_URL}/api/auth/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: refreshToken }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data?.access || null)
+      .catch(() => null)
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
 async function request(path, options = {}) {
-  const auth = getAuth();
+  let auth = getAuth();
   const headers = { "Content-Type": "application/json", ...options.headers };
   if (auth?.access) headers.Authorization = `Bearer ${auth.access}`;
-  const res = await fetch(`${API_URL}/api${path}`, { ...options, headers });
+  let res = await fetch(`${API_URL}/api${path}`, { ...options, headers });
+  if (res.status === 401 && auth?.refresh) {
+    const newAccess = await refreshAccessToken(auth.refresh);
+    if (newAccess) {
+      auth = { ...auth, access: newAccess };
+      setAuth(auth);
+      headers.Authorization = `Bearer ${newAccess}`;
+      res = await fetch(`${API_URL}/api${path}`, { ...options, headers });
+    }
+  }
   let data = {};
   try {
     data = await res.json();

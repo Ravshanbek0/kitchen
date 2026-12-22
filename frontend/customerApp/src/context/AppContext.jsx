@@ -16,7 +16,9 @@ export function AppProvider({ children }) {
 
   const [cart, setCart] = useState(() => read(cartKey, []));
   const [orders, setOrders] = useState(() => read(ordersKey, []));
-  const [address, setAddress] = useState(() => read("qozon_address", "Toshkent shahri, Chilonzor tumani"));
+  // Standart manzil oldindan yozib qo'yilmaydi — mijoz haqiqiy manzilini o'zi kiritishi
+  // kerak, aks holda sinab ko'rilmagan "standart" manzilga yetkazib yuborilishi mumkin edi.
+  const [address, setAddress] = useState(() => read("qozon_address", ""));
   const [customer, setCustomer] = useState(() => read("qozon_customer", null));
   const [toast, setToast] = useState("");
 
@@ -56,23 +58,31 @@ export function AppProvider({ children }) {
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart]);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  const customerRef = useRef(customer);
+
   // ---- Mijoz telefon-OTP tasdiqlashi (parolsiz, yengil hisob) ----
   const requestOtp = (phone) => api.requestOtp(phone);
   const verifyOtp = async (phone, code, name) => {
     const data = await api.verifyOtp(phone, code, name);
+    // Darhol ref'ga ham yozamiz — aks holda OTP tasdiqlangandan so'ng bir zumda
+    // chaqiriladigan createOrder hali React holatini yangilamagan eski "customer"ni
+    // ko'rib, "Avval telefon raqamingizni tasdiqlang" xatosi bilan birinchi
+    // buyurtmani bekor qilib yuborardi.
+    customerRef.current = data;
     setCustomer(data);
     return data;
   };
-  const logoutCustomer = () => setCustomer(null);
+  const logoutCustomer = () => { customerRef.current = null; setCustomer(null); };
 
   const createOrder = async (details) => {
-    if (!customer?.token) {
+    const activeCustomer = customerRef.current;
+    if (!activeCustomer?.token) {
       throw new Error("Avval telefon raqamingizni tasdiqlang");
     }
     const deliveryFee = details.orderType === "delivery" ? (details.deliveryFee || 0) : 0;
     const payload = {
       restaurantSlug: activeSlug,
-      customerToken: customer.token,
+      customerToken: activeCustomer.token,
       orderType: details.orderType,
       paymentMethod: details.paymentMethod,
       paymentStatus: details.paymentStatus || "",
@@ -90,8 +100,6 @@ export function AppProvider({ children }) {
     setCart([]);
     return order;
   };
-
-  const customerRef = useRef(customer);
   useEffect(() => { customerRef.current = customer; }, [customer]);
 
   // Backend'dan bitta buyurtmaning so'nggi holatini olib, mahalliy ro'yxatga qo'shish.

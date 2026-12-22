@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from apps.accounts.models import Customer, Restaurant, Table
@@ -54,8 +54,10 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.CASH)
     payment_status = models.CharField(max_length=80, blank=True, default="")
     # True — buyurtma to'langan (yetkazib berish, olib ketish, yoki stolning hisobi to'liq
-    # yopilgan). False — stolga ochilgan, hali kassada (to'liq) yopilmagan hisob.
-    is_paid = models.BooleanField(default=True)
+    # yopilgan). False — hali pul olinmagan. Standart holat False: "to'langan" deb belgilash
+    # har doim aniq bir joyda (checkout/POS/settle/handover) ongli ravishda qo'yiladi — hech
+    # qachon sukut bo'yicha emas (aks holda pul olinmasdan "to'landi" bo'lib qolar edi).
+    is_paid = models.BooleanField(default=False)
     # Stol hisobini qisman/aralash to'lashda shu buyurtmaga hozirgacha qancha to'langanini
     # kuzatish uchun (is_paid=True bo'lguncha total'ga yetguncha oshib boradi).
     paid_amount = models.PositiveIntegerField(default=0)
@@ -73,10 +75,18 @@ class Order(models.Model):
 
     subtotal = models.PositiveIntegerField(default=0)
     delivery_fee = models.PositiveIntegerField(default=0)
+    # Kassir "Chegirma" maydoniga kiritgan summa — audit uchun alohida saqlanadi, aks holda
+    # ekranda ayirilib, bazaga chegirmasiz (to'liq) summa yozilib qolardi.
+    discount = models.PositiveIntegerField(default=0)
     total = models.PositiveIntegerField(default=0)
 
     courier = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="assigned_orders", null=True, blank=True
+    )
+    # Qaysi kuryerlar bu buyurtmani o'z ro'yxatidan "rad etgan" — ular uchun endi ko'rinmaydi,
+    # lekin boshqa kuryerlarga ochiq bo'lib qoladi (hali hech kimga biriktirilmagan).
+    declined_couriers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, related_name="declined_orders", blank=True
     )
     # Kim qabul qilib tayyorlashni boshlagan (oshxona xodimi) va kim yakuniy topshirishni
     # tasdiqlagan (afitsant — restoranda, kassir — olib ketishda) — har bir amalni kim
@@ -122,11 +132,19 @@ class Order(models.Model):
 
     # ---- Holat o'tishlari ----
 
+    # Kuryerga ochiq bo'ladigan bosqichlar: mijoz -> oshxona qabul qiladi (PLACED -> PREPARING)
+    # -> shundan keyingina kuryerlarga ko'rinadi va ular o'z zimmasiga olishlari mumkin. Hali
+    # oshxona qo'l urmagan (PLACED) buyurtmani kuryer ololmaydi — avval oshxona tasdiqlashi kerak.
+    _COURIER_OPEN_STATUSES = (Status.PREPARING, Status.READY)
+
     def accept(self, courier_user):
-        """Kuryer buyurtmani o'z zimmasiga oladi — oshxona hali tayyorlayotgan bo'lsa ham."""
+        """Kuryer buyurtmani o'z zimmasiga oladi — faqat oshxona uni qabul qilib, tayyorlashni
+        boshlagandan keyin (hali tayyor bo'lmasa ham)."""
         if self.order_type != self.OrderType.DELIVERY:
             raise OrderTransitionError("Bu buyurtma yetkazib berish turi emas", 400)
-        if self.status not in (self.Status.PLACED, self.Status.PREPARING, self.Status.READY):
+        if self.status == self.Status.PLACED:
+            raise OrderTransitionError("Oshxona hali bu buyurtmani qabul qilmagan", 409)
+        if self.status not in self._COURIER_OPEN_STATUSES:
             raise OrderTransitionError("Bu buyurtma allaqachon qabul qilingan", 409)
         self.status = self.Status.ACCEPTED
         self.courier = courier_user
@@ -168,9 +186,17 @@ class Order(models.Model):
         if next_status == self.Status.CANCELLED:
             if self.status in (self.Status.DELIVERED, self.Status.CANCELLED):
                 raise OrderTransitionError("Bu buyurtmani bekor qilib bo'lmaydi", 409)
+            if is_courier and staff_user and self.courier_id != staff_user.id:
+                raise OrderTransitionError("Bu buyurtma sizga biriktirilmagan", 403)
             self.status = self.Status.CANCELLED
             self.cancelled_at = timezone.now()
-            self.save()
+            with transaction.atomic():
+                self.save()
+                # Tayyorlash allaqachon boshlangan bo'lsa (xomashyo sarflangan), bekor
+                # qilinganda shu xomashyo ombor zaxirasiga qaytariladi.
+                from apps.inventory.services import restore_stock_for_cancelled_order
+
+                restore_stock_for_cancelled_order(self)
             if self.table_id:
                 # Stolning oxirgi ochiq buyurtmasi ham bekor qilinsa, stol bo'shab qoladi — eski
                 # "hisob so'ralgan" belgisi keyingi mehmonga meros bo'lib qolmasin.
@@ -208,15 +234,41 @@ class Order(models.Model):
                 self.picked_up_by = staff_user
             elif next_status == self.Status.DELIVERED:
                 self.handed_over_by = staff_user
-        self.save()
+        # Holat o'zgarishi va ombordan yechish bitta tranzaksiyada: zaxira yetarli bo'lmasa
+        # (consume_stock_for_order xato ko'tarsa), buyurtma "Tayyorlanmoqda"ga o'tgan holda
+        # qolib ketmasligi, balki butunlay ortga qaytishi kerak.
+        with transaction.atomic():
+            self.save()
 
-        if next_status == self.Status.PREPARING:
-            # Oshxona taomni tayyorlashni boshlagan payt — aynan shu lahzada xomashyo sarflanadi,
-            # shuning uchun ombordan yechish ham shu yerda, buyurtma manbasidan qat'i nazar
-            # (mijoz ilovasi, kassa yoki afitsant) markazlashgan tarzda amalga oshiriladi.
-            from apps.inventory.services import consume_stock_for_order
+            if next_status == self.Status.PREPARING:
+                # Oshxona taomni tayyorlashni boshlagan payt — aynan shu lahzada xomashyo
+                # sarflanadi, shuning uchun ombordan yechish ham shu yerda, buyurtma
+                # manbasidan qat'i nazar (mijoz ilovasi, kassa yoki afitsant) markazlashgan
+                # tarzda amalga oshiriladi.
+                from apps.inventory.services import consume_stock_for_order
 
-            consume_stock_for_order(self)
+                consume_stock_for_order(self)
+
+        if next_status == self.Status.DELIVERED and self.order_type in (
+            self.OrderType.DELIVERY, self.OrderType.PICKUP,
+        ):
+            self._settle_cash_on_handover()
+
+    def _settle_cash_on_handover(self):
+        """Yetkazib berish/olib ketish buyurtmasi naqd pul bilan mijozga topshirilayotganda —
+        pul aynan shu lahzada qo'lda-qo'lga olinadi, shuning uchun "to'landi" holati va audit
+        yozuvi ham shu yerda qo'yiladi (checkout paytida emas — u vaqtda pul hali olinmagan
+        bo'lardi). Boshqa to'lov usullari (click/payme) hali ulanmagani uchun bu yerda
+        soxta "to'landi" qo'yilmaydi — ular webhook orqali tasdiqlanmaguncha to'lanmagan bo'lib qoladi."""
+        if self.is_paid or self.payment_method != self.PaymentMethod.CASH:
+            return
+        self.is_paid = True
+        self.paid_amount = self.total
+        self.payment_status = "To'landi (naqd, topshirilganda)"
+        self.save(update_fields=["is_paid", "paid_amount", "payment_status"])
+        from apps.payments.providers import get_provider
+
+        get_provider("cash").initiate(self)
 
     # ---- Mahsulot darajasidagi tayyorlik ----
 

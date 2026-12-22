@@ -32,6 +32,14 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_category(self, obj):
         return obj.category.name if obj.category else ""
 
+    def validate_categoryId(self, value):
+        # Bo'lim ID'si so'rov tanasida erkin raqam — restoranga tegishliligini tekshirmasak,
+        # admin o'z taomini boshqa restoranning bo'limiga bog'lab qo'yishi mumkin edi.
+        restaurant = self.context.get("restaurant") or getattr(self.instance, "restaurant", None)
+        if value and restaurant and value.restaurant_id != restaurant.id:
+            raise serializers.ValidationError("Bo'lim topilmadi")
+        return value
+
     class Meta:
         model = Product
         fields = [
@@ -112,7 +120,7 @@ class CourierSerializer(serializers.ModelSerializer):
 
 class CourierCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -147,7 +155,7 @@ class CashierSerializer(serializers.ModelSerializer):
 
 class CashierCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -182,7 +190,7 @@ class KitchenStaffSerializer(serializers.ModelSerializer):
 
 class KitchenStaffCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -218,7 +226,7 @@ class WaiterSerializer(serializers.ModelSerializer):
 
 class WaiterCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -254,7 +262,7 @@ class WarehouseKeeperSerializer(serializers.ModelSerializer):
 
 class WarehouseKeeperCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -297,7 +305,7 @@ class InviteRegisterSerializer(serializers.Serializer):
     """Afitsant/kuryer/omborchi QR/link orqali o'zi to'ldiradigan ro'yxatdan o'tish formasi."""
 
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(min_length=4, trim_whitespace=False)
+    password = serializers.CharField(min_length=8, trim_whitespace=False)
     displayName = serializers.CharField(max_length=120)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
@@ -388,7 +396,15 @@ class PlatformRestaurantSerializer(serializers.ModelSerializer):
         return obj.orders.count()
 
     def get_revenueTotal(self, obj):
-        return obj.orders.filter(is_paid=True).aggregate(total=Sum("total"))["total"] or 0
+        # To'langan, LEKIN keyinchalik bekor qilingan buyurtma daromadga kirmasligi kerak —
+        # "cancelled" literal satr ishlatiladi (apps.orders.models.Order.Status.CANCELLED bilan
+        # bir xil qiymat), accounts app orders'ga bog'lanib qolmasligi uchun.
+        return (
+            obj.orders.filter(is_paid=True)
+            .exclude(status="cancelled")
+            .aggregate(total=Sum("total"))["total"]
+            or 0
+        )
 
 
 class PlatformRestaurantUpdateSerializer(serializers.ModelSerializer):
@@ -419,7 +435,7 @@ class PlatformRestaurantCreateSerializer(serializers.Serializer):
     logoUrl = serializers.URLField(required=False, allow_blank=True, default="")
 
     adminUsername = serializers.CharField(max_length=150)
-    adminPassword = serializers.CharField(min_length=6, trim_whitespace=False)
+    adminPassword = serializers.CharField(min_length=8, trim_whitespace=False)
     adminDisplayName = serializers.CharField(max_length=120)
     adminPhone = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 

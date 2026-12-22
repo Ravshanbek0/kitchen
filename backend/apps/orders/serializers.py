@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.accounts.models import Customer, Product, Restaurant, Table
@@ -7,7 +8,10 @@ from .models import Order
 
 SOURCE_LABEL = {"cashier": "Kassa", "waiter": "Afitsant", "qr": "QR mijoz"}
 
-MAX_DELIVERY_FEE = 50000
+# Hozircha masofa/xarita bo'yicha hisoblash yo'q (qaror: hozircha shart emas) — shuning uchun
+# yetkazib berish narxi mijoz so'rovidan emas, shu qattiq belgilangan qiymatdan olinadi.
+# Mijoz tarafidan yuborilgan deliveryFee butunlay e'tiborsiz qoldiriladi.
+DEFAULT_DELIVERY_FEE = 10000
 
 
 def recompute_items_and_subtotal(restaurant, raw_items):
@@ -85,7 +89,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "id", "restaurantSlug", "restaurantName", "orderType", "status", "statusLabel",
             "customerName", "phone", "address", "note",
             "paymentMethod", "paymentStatus", "isPaid", "paidAmount",
-            "items", "subtotal", "deliveryFee", "total",
+            "items", "subtotal", "deliveryFee", "discount", "total",
             "courierId", "courierName", "tableId", "tableNumber", "waiterId", "waiterName",
             "preparedByName", "pickedUpByName", "handedOverByName", "source", "sourceLabel",
             "createdAt", "acceptedAt", "pickedUpAt", "onTheWayAt", "deliveredAt", "cancelledAt",
@@ -158,7 +162,10 @@ class OrderCreateSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, default="")
     items = serializers.ListField(child=serializers.DictField(), allow_empty=False)
     subtotal = serializers.IntegerField(min_value=0, required=False, default=0)
-    deliveryFee = serializers.IntegerField(min_value=0, max_value=MAX_DELIVERY_FEE, default=0)
+    # Qiymat qabul qilinadi (eski frontend bilan moslik uchun), lekin pastda validate()'da
+    # mijoz yuborgan narxga ishonmay, serverda qayta belgilanadi — aks holda mijoz
+    # deliveryFee=0 yuborib, yetkazishni bepul qilib olishi mumkin edi.
+    deliveryFee = serializers.IntegerField(min_value=0, required=False, default=0)
     total = serializers.IntegerField(min_value=0, required=False, default=0)
 
     def validate_customerName(self, value):
@@ -173,15 +180,25 @@ class OrderCreateSerializer(serializers.Serializer):
 
     def validate_restaurantSlug(self, value):
         try:
-            return Restaurant.objects.get(slug=value, is_active=True)
+            restaurant = Restaurant.objects.get(slug=value, is_active=True)
         except Restaurant.DoesNotExist:
             raise serializers.ValidationError("Restoran topilmadi")
+        # Admin "Sozlamalar"dagi "Onlayn buyurtmalar" tugmasini o'chirgan bo'lsa — bu
+        # tugma avval hech qayerda tekshirilmagani uchun o'chirilgan holda ham buyurtma
+        # qabul qilinaverar edi.
+        if restaurant.settings.get("online", True) is False:
+            raise serializers.ValidationError(
+                "Bu restoran hozir onlayn buyurtmalarni qabul qilmayapti"
+            )
+        return restaurant
 
     def validate(self, attrs):
         if attrs.get("orderType") == Order.OrderType.DELIVERY and not attrs.get("address", "").strip():
             raise serializers.ValidationError({"address": "Yetkazish manzili kerak"})
 
-        customer = Customer.objects.filter(token=attrs["customerToken"], is_verified=True).first()
+        customer = Customer.objects.filter(
+            token=attrs["customerToken"], is_verified=True, token_expires_at__gt=timezone.now()
+        ).first()
         if not customer or customer.phone != attrs["phone"].strip():
             raise serializers.ValidationError(
                 {"customerToken": "Avval telefon raqamingizni tasdiqlang"}
@@ -193,7 +210,9 @@ class OrderCreateSerializer(serializers.Serializer):
         items, subtotal = recompute_items_and_subtotal(attrs["restaurantSlug"], attrs["items"])
         attrs["items"] = items
         attrs["subtotal"] = subtotal
-        attrs["total"] = subtotal + attrs.get("deliveryFee", 0)
+        delivery_fee = DEFAULT_DELIVERY_FEE if attrs.get("orderType") == Order.OrderType.DELIVERY else 0
+        attrs["deliveryFee"] = delivery_fee
+        attrs["total"] = subtotal + delivery_fee
         return attrs
 
     def create(self, validated_data):
@@ -207,6 +226,9 @@ class OrderCreateSerializer(serializers.Serializer):
             order_type=validated_data["orderType"],
             payment_method=payment_method,
             payment_status=payment_status,
+            # Pul hali olinmagan — naqd bo'lsa topshirilganda, onlayn bo'lsa webhook
+            # tasdiqlagandan keyin "to'landi" belgilanadi (Order.advance()ga qarang).
+            is_paid=False,
             customer_name=validated_data["customerName"],
             phone=validated_data["phone"],
             address=validated_data.get("address", ""),
@@ -231,7 +253,8 @@ class PosOrderCreateSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, default="")
     items = serializers.ListField(child=serializers.DictField(), allow_empty=False)
     subtotal = serializers.IntegerField(min_value=0, required=False, default=0)
-    deliveryFee = serializers.IntegerField(min_value=0, max_value=MAX_DELIVERY_FEE, default=0)
+    deliveryFee = serializers.IntegerField(min_value=0, required=False, default=0)
+    discount = serializers.IntegerField(min_value=0, required=False, default=0)
     total = serializers.IntegerField(min_value=0, required=False, default=0)
 
     def validate(self, attrs):
@@ -244,7 +267,12 @@ class PosOrderCreateSerializer(serializers.Serializer):
         items, subtotal = recompute_items_and_subtotal(self.context["restaurant"], attrs["items"])
         attrs["items"] = items
         attrs["subtotal"] = subtotal
-        attrs["total"] = subtotal + attrs.get("deliveryFee", 0)
+        attrs["deliveryFee"] = DEFAULT_DELIVERY_FEE if attrs.get("orderType") == Order.OrderType.DELIVERY else 0
+        # Chegirma subtotal'dan oshib ketmasin (kassir xato bosib, "manfiy summa" yozib
+        # qo'ymasligi uchun).
+        discount = min(attrs.get("discount", 0), subtotal)
+        attrs["discount"] = discount
+        attrs["total"] = subtotal + attrs["deliveryFee"] - discount
         return attrs
 
     def create(self, validated_data):
@@ -273,6 +301,7 @@ class PosOrderCreateSerializer(serializers.Serializer):
             items=validated_data["items"],
             subtotal=validated_data["subtotal"],
             delivery_fee=validated_data["deliveryFee"],
+            discount=validated_data["discount"],
             total=validated_data["total"],
         )
 

@@ -49,9 +49,11 @@ const STATUS_LABEL = {
   delivered: "Yetkazildi",
   cancelled: "Bekor qilindi",
 };
-// Oshxona hali tayyorlayotgan yoki tayyor bo'lgan buyurtmalar ham kuryerga "yangi" sifatida ko'rinadi —
-// u xohlagan vaqtda ularni oldindan tanlab qo'yishi mumkin (restoranga borib kutish shart emas).
-const COURIER_OPEN_STATUSES = ["placed", "preparing", "ready"];
+// Mijoz -> oshxona qabul qiladi (PLACED -> PREPARING) -> shundan keyingina kuryerga "yangi"
+// sifatida ko'rinadi. Hali oshxona qo'l urmagan (PLACED) buyurtma backend'dan kuryerga umuman
+// qaytarilmaydi, shuning uchun bu yerda "placed" yo'q — oshxona tayyorlashni boshlagach, kuryer
+// buni oldindan tanlab, taom tayyor bo'lgunga qadar restoranga yetib borishi mumkin.
+const COURIER_OPEN_STATUSES = ["preparing", "ready"];
 
 function toViewOrder(o) {
   const distance = pseudo(o.id + "d", 1.2, 4.8).toFixed(1) + " km";
@@ -362,12 +364,28 @@ function App() {
   const visible = [...incoming, ...mine];
   const selected = viewOrders.find(o => o.id === selectedId) || null;
 
+  const todayEarned = useMemo(() => {
+    const todayKey = new Date().toDateString();
+    return orders
+      .filter(o => o.orderType === "delivery" && o.status === "delivered" && o.courierId === courier?.id)
+      .filter(o => o.deliveredAt && new Date(o.deliveredAt).toDateString() === todayKey)
+      .reduce((sum, o) => sum + (o.deliveryFee || 0), 0);
+  }, [orders, courier?.id]);
+
   const acceptOrder = async (order) => {
     try {
       const updated = await api.acceptOrder(order.id);
       setOrders((cur) => cur.map((o) => (o.id === updated.id ? updated : o)));
       setSelectedId(updated.id);
       notify("Buyurtma qabul qilindi — restoranga boring");
+    } catch (err) { notify(err.message || "Xatolik yuz berdi"); }
+  };
+  const declineOrder = async (order) => {
+    try {
+      await api.declineOrder(order.id);
+      setOrders((cur) => cur.filter((o) => o.id !== order.id));
+      setPage("orders");
+      notify("Buyurtma rad etildi — boshqa kuryerlarga ochiq qoldi");
     } catch (err) { notify(err.message || "Xatolik yuz berdi"); }
   };
   const advanceOrder = async (order, nextStatus) => {
@@ -416,9 +434,9 @@ function App() {
         <div className="top-actions">{!loaded && <span className="today"><WifiOff size={14}/> Backend'ga ulanmoqda...</span>}<div className="today"><CalendarDays size={15}/> Bugun</div><button className="notification-btn" onClick={() => notify("Hozircha yangi bildirishnomalar yo'q")}><Bell size={18}/><i/></button><div className="top-avatar">{initials(courier.displayName)}</div></div>
       </header>
       <div className="content">
-        {page === "dashboard" && <Dashboard online={online} setOnline={setOnline} incoming={incoming} active={mine} openOrder={openOrder} setPage={setPage} notify={notify}/>}
+        {page === "dashboard" && <Dashboard online={online} setOnline={setOnline} incoming={incoming} active={mine} todayEarned={todayEarned} openOrder={openOrder} setPage={setPage} notify={notify}/>}
         {page === "orders" && <OrdersPage orders={filteredOrders} tab={tab} setTab={setTab} search={search} setSearch={setSearch} openOrder={openOrder} online={online}/>}
-        {page === "order" && selected && <OrderDetail order={selected} onBack={()=>setPage("orders")} onAccept={acceptOrder} onAdvance={advanceOrder} notify={notify}/>}
+        {page === "order" && selected && <OrderDetail order={selected} onBack={()=>setPage("orders")} onAccept={acceptOrder} onDecline={declineOrder} onAdvance={advanceOrder} notify={notify}/>}
         {page === "earnings" && <Earnings notify={notify}/>}
         {page === "profile" && <Profile courier={courier} online={online} setOnline={setOnline} notify={notify} onLogout={logout}/>}
       </div>
@@ -431,12 +449,12 @@ function App() {
 function PageTitle({eyebrow, title, text, right}) {
   return <div className="page-title"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{text && <p>{text}</p>}</div>{right}</div>;
 }
-function Dashboard({online,setOnline,incoming,active,openOrder,setPage,notify}) {
+function Dashboard({online,setOnline,incoming,active,todayEarned,openOrder,setPage,notify}) {
   return <div className="dashboard">
     <PageTitle eyebrow="BUGUNGI SMENA" title="Xayrli kun! 👋" text="Bugun ham yo'llaringiz bexatar, buyurtmalaringiz barakali bo'lsin." right={<div className={`shift-toggle ${online ? "is-online" : ""}`}><span><i/>{online ? "Ish rejimidasiz" : "Hozir offline"}</span><button onClick={()=>setOnline(!online)}>{online ? "Ishni yakunlash" : "Ishni boshlash"}</button></div>}/>
     <section className="stats-grid">
       <Stat icon={ClipboardList} label="Faol buyurtmalar" value={String(active.length)} trend="" sub="hozir sizda"/>
-      <Stat icon={CircleDollarSign} label="Bugungi daromad" value="186 500" suffix="so'm" trend="+12%" sub="kechagiga nisbatan"/>
+      <Stat icon={CircleDollarSign} label="Bugungi daromad" value={new Intl.NumberFormat("uz-UZ").format(todayEarned)} suffix="so'm" trend="" sub="bugun yetkazilganlardan"/>
       <Stat icon={Route} label="Bosib o'tilgan masofa" value="24.8" suffix="km" trend="" sub="bugun"/>
       <Stat icon={Star} label="Reytingingiz" value="4.9" trend="Top 5%" sub="mijozlar bahosi"/>
     </section>
@@ -475,7 +493,7 @@ function Status({status}) {
   const cls = COURIER_OPEN_STATUSES.includes(status)?"new":status==="on_the_way"?"route":status==="delivered"?"done":status==="cancelled"?"cancel":"pickup";
   return <span className={`status ${cls}`}><i/>{STATUS_LABEL[status] || status}</span>;
 }
-function OrderDetail({order,onBack,onAccept,onAdvance,notify}) {
+function OrderDetail({order,onBack,onAccept,onDecline,onAdvance,notify}) {
   const [payment,setPayment] = useState("Naqd pul");
   const isNew=COURIER_OPEN_STATUSES.includes(order.status);
   const isPickup=order.status==="accepted";
@@ -492,7 +510,7 @@ function OrderDetail({order,onBack,onAccept,onAdvance,notify}) {
       <aside className="detail-aside">
         <section className="panel customer-panel"><div className="panel-head"><div><h2>Mijoz ma'lumotlari</h2><p>Buyurtma egasi</p></div></div><div className="customer-row"><div className="customer-avatar">{order.customer.split(" ").map(x=>x[0]).join("").slice(0,2)}</div><div><b>{order.customer}</b><small>Mijoz</small></div></div><div className="contact-actions"><a href={`tel:${order.phone}`}><Phone size={16}/> Qo'ng'iroq</a><button onClick={()=>notify("Chat demo rejimida")}><MessageCircle size={16}/> Xabar</button></div></section>
         <section className="panel action-panel"><div className="panel-head"><div><h2>Keyingi qadam</h2><p>Buyurtma jarayonini boshqaring</p></div></div>
-          {isNew ? <><div className="action-tip"><Timer size={17}/><span>Buyurtmani qabul qilish uchun restoran bilan bog'laning.</span></div><button className="primary-action" onClick={()=>onAccept(order)}><Check size={17}/> Buyurtmani qabul qilish</button><button className="secondary-action" onClick={()=>notify("Buyurtma rad etish demo rejimida")}>Rad etish</button></>
+          {isNew ? <><div className="action-tip"><Timer size={17}/><span>Buyurtmani qabul qilish uchun restoran bilan bog'laning.</span></div><button className="primary-action" onClick={()=>onAccept(order)}><Check size={17}/> Buyurtmani qabul qilish</button><button className="secondary-action" onClick={()=>onDecline(order)}>Rad etish</button></>
           : isPickup ? <><div className="action-tip green-tip"><Package size={17}/><span>Restoranga boring va buyurtmani olib keting.</span></div><button className="primary-action" onClick={()=>onAdvance(order,"on_the_way")}><Bike size={18}/> Yetkazishga chiqish</button></>
           : isRoute ? <><div className="action-tip green-tip"><Navigation size={17}/><span>Mijoz manziliga yetib boring. Yetkazilgach yakunlang.</span></div><div className="payment-select"><small>MIJOZDAN TO'LOV</small><button className={payment==="Naqd pul"?"chosen":""} onClick={()=>setPayment("Naqd pul")}><Banknote size={16}/> Naqd pul {payment==="Naqd pul"&&<Check size={15}/>}</button><button className={payment==="Terminal / karta"?"chosen":""} onClick={()=>setPayment("Terminal / karta")}><CreditCard size={16}/> Terminal / karta {payment==="Terminal / karta"&&<Check size={15}/>}</button></div><button className="primary-action" onClick={()=>onAdvance(order,"delivered")}><CheckCircle2 size={17}/> Yetkazildi</button></>
           : <div className="action-tip"><CheckCircle2 size={17}/><span>Bu buyurtma {order.status==="cancelled"?"bekor qilingan":"yakunlangan"}.</span></div>}
@@ -503,10 +521,31 @@ function OrderDetail({order,onBack,onAccept,onAdvance,notify}) {
   </div>;
 }
 function Earnings({notify}) {
-  return <div><PageTitle eyebrow="MOLIYAVIY HISOBOT" title="Daromadlarim" text="Yetkazib berishlardan tushgan daromad va bonuslaringiz." right={<button className="outline-btn" onClick={()=>notify("Hisobot demo rejimida yuklandi")}><CalendarDays size={16}/> Bugun <ChevronRight size={14}/></button>}/>
-    <div className="earnings-grid"><div className="earnings-highlight"><div className="earnings-label"><Wallet size={17}/> BUGUNGI DAROMAD</div><h2>186 500 <small>so'm</small></h2><div className="earnings-change"><TrendingUp size={14}/> +12.5% <span>kechagiga nisbatan</span></div><div className="earnings-chart"><div style={{height:"38%"}}/><div style={{height:"55%"}}/><div style={{height:"44%"}}/><div style={{height:"72%"}}/><div style={{height:"60%"}}/><div style={{height:"88%"}}/><div style={{height:"75%"}}/><div style={{height:"100%"}}/><div style={{height:"68%"}}/><div style={{height:"82%"}}/><div style={{height:"58%"}}/><div style={{height:"91%"}}/></div><div className="chart-days"><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div></div>
-      <div className="earnings-side"><div className="stat-card"><span className="stat-icon"><Package size={18}/></span><small>Bajarilgan buyurtmalar</small><div className="stat-value">12 <em>ta</em></div><span className="stat-sub">Bugun</span></div><div className="stat-card"><span className="stat-icon"><HandCoins size={18}/></span><small>O'rtacha buyurtma</small><div className="stat-value">15 540 <em>so'm</em></div><span className="stat-sub">Har bir yetkazma uchun</span></div></div></div>
-    <section className="panel transactions"><div className="panel-head"><div><h2>Daromadlar tarixi</h2><p>Oxirgi bajarilgan buyurtmalar</p></div><button className="text-btn" onClick={()=>notify("Barcha tarix ko'rsatilmoqda")}>Barchasi <ChevronRight size={15}/></button></div>{[{id:"QZ-2839",time:"14:10 · Bugun",sum:"+ 8 000 so'm"},{id:"QZ-2836",time:"13:42 · Bugun",sum:"+ 12 000 so'm"},{id:"QZ-2832",time:"12:55 · Bugun",sum:"+ 9 500 so'm"},{id:"QZ-2828",time:"12:18 · Bugun",sum:"+ 7 000 so'm"}].map(x=><div className="transaction-row" key={x.id}><span className="transaction-icon"><ArrowDownLeft size={17}/></span><div><b>{x.id} · Yetkazib berish</b><small>{x.time}</small></div><strong>{x.sum}</strong></div>)}</section>
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    api.getEarnings()
+      .then((res) => { if (!cancelled) setData(res); })
+      .catch((err) => { if (!cancelled) notify(err.message || "Daromadni yuklab bo'lmadi"); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const today = data?.today || { amount: 0, count: 0, average: 0 };
+  const hourly = data?.hourly || [];
+  const maxHourly = Math.max(1, ...hourly.map(h => h.amount));
+  const history = data?.history || [];
+
+  return <div><PageTitle eyebrow="MOLIYAVIY HISOBOT" title="Daromadlarim" text="Yetkazib berishlardan tushgan daromad va bonuslaringiz." right={<button className="outline-btn" onClick={()=>notify("Hisobot bugungi kun bo'yicha")}><CalendarDays size={16}/> Bugun <ChevronRight size={14}/></button>}/>
+    <div className="earnings-grid"><div className="earnings-highlight"><div className="earnings-label"><Wallet size={17}/> BUGUNGI DAROMAD</div><h2>{loading ? "..." : money(today.amount).replace(" so'm","")} <small>so'm</small></h2>{data?.changePercent != null && <div className="earnings-change"><TrendingUp size={14}/> {data.changePercent > 0 ? "+" : ""}{data.changePercent}% <span>kechagiga nisbatan</span></div>}<div className="earnings-chart">{hourly.map((h,i)=><div key={i} style={{height:`${Math.max(4, h.amount/maxHourly*100)}%`}}/>)}</div><div className="chart-days">{hourly.filter((_,i)=>i%3===0).map(h=><span key={h.hour}>{h.hour}</span>)}</div></div>
+      <div className="earnings-side"><div className="stat-card"><span className="stat-icon"><Package size={18}/></span><small>Bajarilgan buyurtmalar</small><div className="stat-value">{loading ? "..." : today.count} <em>ta</em></div><span className="stat-sub">Bugun</span></div><div className="stat-card"><span className="stat-icon"><HandCoins size={18}/></span><small>O'rtacha buyurtma</small><div className="stat-value">{loading ? "..." : new Intl.NumberFormat("uz-UZ").format(today.average)} <em>so'm</em></div><span className="stat-sub">Har bir yetkazma uchun</span></div></div></div>
+    <section className="panel transactions"><div className="panel-head"><div><h2>Daromadlar tarixi</h2><p>Oxirgi bajarilgan buyurtmalar</p></div></div>
+      {!loading && !history.length && <div className="empty-inline">Hali yetkazilgan buyurtma yo'q</div>}
+      {history.map(x=><div className="transaction-row" key={x.id}><span className="transaction-icon"><ArrowDownLeft size={17}/></span><div><b>{x.id} · Yetkazib berish</b><small>{new Date(x.deliveredAt).toLocaleString("uz-UZ",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}</small></div><strong>+ {money(x.amount)}</strong></div>)}
+    </section>
   </div>;
 }
 function Profile({courier,online,setOnline,notify,onLogout}) {

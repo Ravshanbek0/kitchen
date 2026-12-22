@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Routes, Route, useParams } from "react-router-dom";
 import Layout from "./components/Layout";
+import LoadingState from "./components/LoadingState";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 import ProductDetails from "./pages/ProductDetails";
@@ -33,7 +34,7 @@ function AppShell() {
   const { restaurant, loading } = useRestaurant();
 
   if (loading) {
-    return <div className="container inner-page empty-state"><p>Yuklanmoqda...</p></div>;
+    return <LoadingState/>;
   }
   if (!restaurant) {
     return <RestaurantPicker />;

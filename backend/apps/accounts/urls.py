@@ -1,4 +1,5 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from . import views
 
@@ -11,6 +12,11 @@ public_urlpatterns = [
 
 auth_urlpatterns = [
     path("staff/login/", views.StaffLoginView.as_view()),
+    # Xodim ilovalari (kassa, oshxona, afitsant, kuryer va h.k.) smena o'rtasida (access
+    # token 12 soatdan keyin eskirganda) shu orqali yangi access token oladi — qayta login
+    # qilishga majburlanmaydi. Refresh token o'zi (14 kun) staff/login javobida allaqachon
+    # qaytariladi, faqat uni almashtiradigan endpoint yo'q edi.
+    path("refresh/", TokenRefreshView.as_view()),
     path("me/", views.MeView.as_view()),
     path("customer/request-otp/", views.CustomerRequestOtpView.as_view()),
     path("customer/verify-otp/", views.CustomerVerifyOtpView.as_view()),

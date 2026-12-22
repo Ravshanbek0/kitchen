@@ -20,8 +20,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import sms
-from .models import Banner, Customer, MenuCategory, OtpCode, Product, Restaurant, StaffInvite
+from .models import Banner, Customer, MenuCategory, OtpCode, Product, Restaurant, StaffInvite, default_customer_token_expiry
 from .permissions import IsPlatformOwner, IsRestaurantAdmin, IsStaff
+from .throttles import OtpRequestThrottle, OtpVerifyThrottle, StaffLoginThrottle
 from .serializers import (
     BannerSerializer,
     CashierCreateSerializer,
@@ -72,6 +73,7 @@ class StaffLoginView(APIView):
     """POST /api/auth/staff/login/ {username, password} — restoran admini yoki kuryer uchun."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [StaffLoginThrottle]
 
     def post(self, request):
         serializer = StaffLoginSerializer(data=request.data)
@@ -79,6 +81,8 @@ class StaffLoginView(APIView):
         user = authenticate(username=serializer.validated_data["username"], password=serializer.validated_data["password"])
         if user is None or not hasattr(user, "profile") or not user.profile.is_active:
             return Response({"error": "Login yoki parol noto'g'ri"}, status=401)
+        if user.profile.restaurant_id and not user.profile.restaurant.is_active:
+            return Response({"error": "Restoran vaqtincha to'xtatilgan"}, status=403)
         refresh = RefreshToken.for_user(user)
         return Response({
             "access": str(refresh.access_token),
@@ -123,8 +127,8 @@ def _apply_password_reset(request, profile):
     if "password" not in request.data:
         return None
     password = request.data["password"]
-    if not isinstance(password, str) or len(password) < 4:
-        return Response({"error": "Parol kamida 4 ta belgidan iborat bo'lishi kerak"}, status=400)
+    if not isinstance(password, str) or len(password) < 8:
+        return Response({"error": "Parol kamida 8 ta belgidan iborat bo'lishi kerak"}, status=400)
     profile.user.set_password(password)
     profile.user.save(update_fields=["password"])
     return None
@@ -444,6 +448,9 @@ class ProductListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(is_active=True)
         return qs
 
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "restaurant": self.request.user.profile.restaurant}
+
     def perform_create(self, serializer):
         serializer.save(restaurant=self.request.user.profile.restaurant)
 
@@ -753,6 +760,7 @@ class CustomerRequestOtpView(APIView):
     """
 
     permission_classes = [AllowAny]
+    throttle_classes = [OtpRequestThrottle]
 
     def post(self, request):
         phone = (request.data.get("phone") or "").strip()
@@ -780,6 +788,7 @@ class CustomerVerifyOtpView(APIView):
     """POST /api/auth/customer/verify-otp/ {phone, code} — tasdiqlab, mijoz tokenini qaytaradi."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [OtpVerifyThrottle]
 
     def post(self, request):
         phone = (request.data.get("phone") or "").strip()
@@ -791,6 +800,10 @@ class CustomerVerifyOtpView(APIView):
         otp.save(update_fields=["is_used"])
         customer, _ = Customer.objects.get_or_create(phone=phone)
         customer.is_verified = True
+        # Har safar OTP bilan qayta tasdiqlanganda token muddati yangi 90 kunga uzaytiriladi —
+        # token hech qachon abadiy amal qilmasligi uchun (lekin oddiy foydalanuvchi qayta
+        # login qilishga majburlanmaydi, chunki ilova odatda shu muddat ichida qayta ochiladi).
+        customer.token_expires_at = default_customer_token_expiry()
         if request.data.get("name") and not customer.name:
             customer.name = request.data["name"]
         customer.save()
@@ -805,6 +818,7 @@ class PlatformLoginView(APIView):
     """POST /api/auth/platform/login/ {username, password} — faqat platforma egasi (superuser)."""
 
     permission_classes = [AllowAny]
+    throttle_classes = [StaffLoginThrottle]
 
     def post(self, request):
         serializer = PlatformLoginSerializer(data=request.data)

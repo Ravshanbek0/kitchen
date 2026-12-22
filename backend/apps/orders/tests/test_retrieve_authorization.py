@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -26,6 +29,32 @@ def test_order_is_visible_with_the_owning_customers_token(restaurant, delivery_o
     res = client.get(f"/api/orders/{delivery_order.order_id}/?token={customer.token}")
     assert res.status_code == 200
     assert res.json()["id"] == delivery_order.order_id
+
+
+def test_order_is_visible_with_the_token_sent_as_a_header(restaurant, delivery_order):
+    """Token URL'da emas, X-Customer-Token sarlavhasida yuborilganda ham ishlashi kerak —
+    server/proksi loglarida ochiq qolib ketmasligi uchun shu yo'l afzal qilingan."""
+    customer = Customer.objects.create(phone="+998900000010")
+    delivery_order.customer = customer
+    delivery_order.save(update_fields=["customer"])
+
+    client = APIClient()
+    res = client.get(f"/api/orders/{delivery_order.order_id}/", HTTP_X_CUSTOMER_TOKEN=customer.token)
+    assert res.status_code == 200
+
+
+def test_order_is_not_visible_with_an_expired_customer_token(restaurant, delivery_order):
+    """Mijoz tokeni avval hech qachon eskirmas edi. Endi muddati o'tgan token bilan
+    buyurtmani kuzatib bo'lmasligi kerak — mijoz qayta OTP bilan tasdiqlashi kerak."""
+    customer = Customer.objects.create(
+        phone="+998900000011", token_expires_at=timezone.now() - timedelta(days=1)
+    )
+    delivery_order.customer = customer
+    delivery_order.save(update_fields=["customer"])
+
+    client = APIClient()
+    res = client.get(f"/api/orders/{delivery_order.order_id}/?token={customer.token}")
+    assert res.status_code == 404
 
 
 def test_order_is_not_visible_with_a_different_customers_token(restaurant, delivery_order):

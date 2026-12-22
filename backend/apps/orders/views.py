@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Sum, Value
 from django.db.models.fields import BooleanField
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -62,12 +65,14 @@ class OrderViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("create", "retrieve"):
             return [AllowAny()]
-        if self.action == "accept":
+        if self.action in ("accept", "decline", "earnings"):
             return [IsCourier()]
         if self.action == "create_table_order":
             return [IsWaiter()]
         if self.action == "item_status":
             return [IsKitchenOrAdmin()]
+        if self.action == "create_pos_order":
+            return [IsCashierOrAdmin()]
         return [IsStaff()]
 
     def get_serializer_class(self):
@@ -82,17 +87,32 @@ class OrderViewSet(viewsets.ModelViewSet):
             # kelganda ko'rinadi. Aks holda mos kelmaydi — natija bo'sh queryset (404), boshqa
             # restoran yoki boshqa mijozning buyurtmasini ko'rib bo'lmaydi.
             profile = getattr(self.request.user, "profile", None)
-            token = self.request.query_params.get("token")
+            # Afzal: X-Customer-Token sarlavhasi (server/proksi loglarida ko'rinmaydi).
+            # ?token= query-parametri eski mijozlar bilan moslik uchun hali ham qabul qilinadi.
+            token = self.request.headers.get("X-Customer-Token") or self.request.query_params.get("token")
             allow = Q(pk__in=[])
             if profile:
                 allow |= Q(restaurant_id=profile.restaurant_id)
             if token:
-                allow |= Q(customer__token=token)
+                allow |= Q(customer__token=token, customer__token_expires_at__gt=timezone.now())
             return qs.filter(allow)
         profile = getattr(self.request.user, "profile", None)
         if not profile:
             return qs.none()
         qs = qs.filter(restaurant_id=profile.restaurant_id)
+        if profile.role == Profile.Role.COURIER:
+            # Oshxona hali qabul qilmagan (PLACED) buyurtma kuryerga umuman ko'rinmaydi — mijoz
+            # -> oshxona qabul qiladi -> shundan keyingina kuryerga ochiladi. O'zining allaqachon
+            # qabul qilgan (ACCEPTED/ON_THE_WAY) buyurtmasi bunga kirmaydi, chunki u endi PLACED
+            # emas, shuning uchun bu cheklov faqat hali hech kimga tegishli bo'lmagan yangi
+            # buyurtmalarga ta'sir qiladi.
+            qs = qs.exclude(status=Order.Status.PLACED)
+            # Bu kuryer rad etgan ochiq buyurtmalar endi uning ro'yxatida ko'rinmaydi —
+            # boshqa kuryerlarga esa hali ham ochiq bo'lib qoladi.
+            qs = qs.exclude(
+                declined_couriers=self.request.user,
+                status__in=(Order.Status.PREPARING, Order.Status.READY),
+            )
         status_param = self.request.query_params.get("status")
         if status_param:
             qs = qs.filter(status__in=status_param.split(","))
@@ -141,10 +161,72 @@ class OrderViewSet(viewsets.ModelViewSet):
         if order.restaurant_id != request.user.profile.restaurant_id:
             return Response({"error": "Bu buyurtma boshqa restoranga tegishli"}, status=403)
         try:
-            order.accept(request.user)
+            # Qatorni qulflab, holatni qayta bazadan o'qiymiz — shu orqali ikki kuryer bir
+            # vaqtda "Qabul qilish"ni bossa, ikkalasi ham "bo'sh" deb o'ylab qolmaydi.
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(pk=order.pk)
+                order.accept(request.user)
         except OrderTransitionError as exc:
             return Response({"error": exc.message}, status=exc.status_code)
         return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=["post"])
+    def decline(self, request, order_id=None):
+        """Kuryer bu buyurtmani o'z ro'yxatidan rad etadi — boshqa kuryerlarga hali ham ochiq
+        qoladi, faqat shu kuryer uchun bekor qilinadi."""
+        order = self.get_object()
+        if order.restaurant_id != request.user.profile.restaurant_id:
+            return Response({"error": "Bu buyurtma boshqa restoranga tegishli"}, status=403)
+        if order.order_type != Order.OrderType.DELIVERY:
+            return Response({"error": "Bu buyurtma yetkazib berish turi emas"}, status=400)
+        if order.status not in (Order.Status.PREPARING, Order.Status.READY):
+            return Response({"error": "Bu buyurtmani endi rad etib bo'lmaydi"}, status=409)
+        order.declined_couriers.add(request.user)
+        return Response(OrderSerializer(order).data)
+
+    @action(detail=False, methods=["get"])
+    def earnings(self, request):
+        """GET /api/orders/earnings/ — shu kuryerning bugungi/kechagi daromadi, soatlik
+        taqsimoti va so'nggi yetkazmalari tarixi (hammasi `delivered` buyurtmalardan)."""
+        courier = request.user
+        delivered = Order.objects.filter(
+            restaurant_id=courier.profile.restaurant_id, courier=courier, status=Order.Status.DELIVERED
+        )
+
+        now = timezone.localtime()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        yesterday_start = today_start - timedelta(days=1)
+
+        today_orders = list(delivered.filter(delivered_at__gte=today_start, delivered_at__lt=today_start + timedelta(days=1)))
+        yesterday_total = delivered.filter(
+            delivered_at__gte=yesterday_start, delivered_at__lt=today_start
+        ).aggregate(amount=Sum("delivery_fee"))["amount"] or 0
+
+        today_total = sum(o.delivery_fee for o in today_orders)
+        today_count = len(today_orders)
+        today_average = round(today_total / today_count) if today_count else 0
+        change_percent = (
+            round((today_total - yesterday_total) / yesterday_total * 100, 1) if yesterday_total else None
+        )
+
+        hourly_buckets = {}
+        for order in today_orders:
+            local_dt = timezone.localtime(order.delivered_at)
+            hourly_buckets[local_dt.hour] = hourly_buckets.get(local_dt.hour, 0) + order.delivery_fee
+        hourly = [{"hour": f"{h:02d}:00", "amount": hourly_buckets.get(h, 0)} for h in range(9, 23)]
+
+        history = [
+            {"id": o.order_id, "deliveredAt": timezone.localtime(o.delivered_at).isoformat(), "amount": o.delivery_fee}
+            for o in delivered.order_by("-delivered_at")[:20]
+        ]
+
+        return Response({
+            "today": {"amount": today_total, "count": today_count, "average": today_average},
+            "yesterday": {"amount": yesterday_total},
+            "changePercent": change_percent,
+            "hourly": hourly,
+            "history": history,
+        })
 
     @action(detail=True, methods=["post"], url_path="status")
     def set_status(self, request, order_id=None):
@@ -161,10 +243,15 @@ class OrderViewSet(viewsets.ModelViewSet):
             if role not in (Profile.Role.KITCHEN, Profile.Role.RESTAURANT_ADMIN):
                 return Response({"error": "Faqat oshxona xodimi tayyorlash bosqichini boshqaradi"}, status=403)
 
-        # Bekor qilish — to'lov/mijoz bilan bog'liq qaror, shuning uchun oshxona xodimiga
-        # ruxsat berilmaydi (u faqat tayyorlash bosqichlarini boshqaradi).
-        if not is_courier and target == Order.Status.CANCELLED and role == Profile.Role.KITCHEN:
-            return Response({"error": "Oshxona xodimi buyurtmani bekor qila olmaydi"}, status=403)
+        # Bekor qilish — to'lov/mijoz bilan bog'liq qaror, shuning uchun oshxona xodimi va
+        # omborchiga ruxsat berilmaydi (ularning buyurtma bilan bevosita aloqasi yo'q);
+        # afitsant esa faqat stol (dine_in) buyurtmasini bekor qila oladi, yetkazib
+        # berish/olib ketish buyurtmalariga aralasha olmaydi.
+        if not is_courier and target == Order.Status.CANCELLED:
+            if role in (Profile.Role.KITCHEN, Profile.Role.WAREHOUSE_KEEPER):
+                return Response({"error": "Bu rolga buyurtmani bekor qilish ruxsat etilmagan"}, status=403)
+            if role == Profile.Role.WAITER and order.order_type != Order.OrderType.DINE_IN:
+                return Response({"error": "Afitsant faqat stol buyurtmasini bekor qila oladi"}, status=403)
 
         # Afitsant tayyor taomni oshxona peshtaxtasidan olganini belgilaydi — faqat stol
         # buyurtmasida (dine_in) va faqat afitsant/admin.
@@ -328,17 +415,21 @@ class TableViewSet(viewsets.ModelViewSet):
     def settle(self, request, pk=None):
         table = self.get_object()
         payment_method = request.data.get("paymentMethod", Order.PaymentMethod.CASH)
-        orders = list(
-            Order.objects.filter(
-                table=table, restaurant_id=request.user.profile.restaurant_id, is_paid=False
-            ).exclude(status=Order.Status.CANCELLED)
-        )
-        if not orders:
-            return Response({"error": "Bu stolda ochiq hisob yo'q"}, status=400)
-        blocked = _unpicked_order_error(orders)
-        if blocked:
-            return blocked
+        if payment_method not in Order.PaymentMethod.values:
+            return Response({"error": "Noma'lum to'lov usuli"}, status=400)
+        # Qatorlarni qulflab, holatni shu tranzaksiya ichida qayta o'qiymiz — shu orqali
+        # bir stol bir vaqtda ikki marta (masalan ikki kassir tomonidan) yopilib qolmaydi.
         with transaction.atomic():
+            orders = list(
+                Order.objects.select_for_update()
+                .filter(table=table, restaurant_id=request.user.profile.restaurant_id, is_paid=False)
+                .exclude(status=Order.Status.CANCELLED)
+            )
+            if not orders:
+                return Response({"error": "Bu stolda ochiq hisob yo'q"}, status=400)
+            blocked = _unpicked_order_error(orders)
+            if blocked:
+                return blocked
             for order in orders:
                 # Bulk .update() avvalgi versiyada paid_amount'ni e'tiborsiz qoldirar edi —
                 # endi har bir buyurtma to'liq to'langan deb belgilanadi va qolgan qarzi
@@ -351,8 +442,8 @@ class TableViewSet(viewsets.ModelViewSet):
                 order.save(update_fields=["is_paid", "paid_amount", "payment_method", "payment_status"])
                 if applied > 0:
                     Payment.objects.create(order=order, provider=payment_method, status=Payment.Status.PAID, amount=applied)
-        table.payment_requested = False
-        table.save(update_fields=["payment_requested"])
+            table.payment_requested = False
+            table.save(update_fields=["payment_requested"])
         return Response({"table": table.id, "settledOrders": len(orders)})
 
     @action(detail=True, methods=["post"])
@@ -375,24 +466,27 @@ class TableViewSet(viewsets.ModelViewSet):
         else:
             method = Order.PaymentMethod.CASH
 
-        orders = list(
-            Order.objects.filter(table=table, restaurant_id=request.user.profile.restaurant_id, is_paid=False)
-            .exclude(status=Order.Status.CANCELLED)
-            .order_by("created_at")
-        )
-        remaining_bill = sum(o.total - o.paid_amount for o in orders)
-        if remaining_bill <= 0:
-            return Response({"error": "Bu stolda ochiq hisob yo'q"}, status=400)
-        blocked = _unpicked_order_error(orders)
-        if blocked:
-            return blocked
-        if amount > remaining_bill:
-            return Response(
-                {"error": f"Kiritilgan summa hisobdan ortiqcha. Qarz: {remaining_bill} so'm"}, status=400
-            )
-
-        to_apply = amount
+        # Qatorlarni qulflab, holatni shu tranzaksiya ichida qayta o'qiymiz — parallel
+        # so'rovlar bir xil qarzni ikki marta qabul qilib qo'ymasligi uchun.
         with transaction.atomic():
+            orders = list(
+                Order.objects.select_for_update()
+                .filter(table=table, restaurant_id=request.user.profile.restaurant_id, is_paid=False)
+                .exclude(status=Order.Status.CANCELLED)
+                .order_by("created_at")
+            )
+            remaining_bill = sum(o.total - o.paid_amount for o in orders)
+            if remaining_bill <= 0:
+                return Response({"error": "Bu stolda ochiq hisob yo'q"}, status=400)
+            blocked = _unpicked_order_error(orders)
+            if blocked:
+                return blocked
+            if amount > remaining_bill:
+                return Response(
+                    {"error": f"Kiritilgan summa hisobdan ortiqcha. Qarz: {remaining_bill} so'm"}, status=400
+                )
+
+            to_apply = amount
             for order in orders:
                 if to_apply <= 0:
                     break

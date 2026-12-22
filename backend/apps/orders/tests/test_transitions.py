@@ -42,7 +42,14 @@ def test_dine_in_order_goes_through_picked_up_before_delivered(dine_in_order, wa
     assert dine_in_order.delivered_at is not None
 
 
+def test_courier_cannot_accept_before_kitchen_starts_preparing(delivery_order, courier_user):
+    assert delivery_order.status == Order.Status.PLACED
+    with pytest.raises(OrderTransitionError):
+        delivery_order.accept(courier_user)
+
+
 def test_courier_accept_assigns_courier_and_sets_accepted(delivery_order, courier_user):
+    delivery_order.advance(Order.Status.PREPARING)
     delivery_order.accept(courier_user)
     assert delivery_order.status == Order.Status.ACCEPTED
     assert delivery_order.courier_id == courier_user.id
@@ -55,6 +62,7 @@ def test_dine_in_order_cannot_be_accepted_by_a_courier(dine_in_order, courier_us
 
 
 def test_courier_walks_order_through_on_the_way_to_delivered(delivery_order, courier_user):
+    delivery_order.advance(Order.Status.PREPARING)
     delivery_order.accept(courier_user)
     delivery_order.advance(Order.Status.ON_THE_WAY, staff_user=courier_user, is_courier=True)
     assert delivery_order.status == Order.Status.ON_THE_WAY
@@ -67,10 +75,24 @@ def test_courier_walks_order_through_on_the_way_to_delivered(delivery_order, cou
 def test_a_different_courier_cannot_advance_someone_elses_order(delivery_order, courier_user, restaurant):
     from django.contrib.auth.models import User
 
+    delivery_order.advance(Order.Status.PREPARING)
     delivery_order.accept(courier_user)
     other_courier = User.objects.create_user(username="boshqa_kuryer", password="x")
     with pytest.raises(OrderTransitionError):
         delivery_order.advance(Order.Status.ON_THE_WAY, staff_user=other_courier, is_courier=True)
+
+
+def test_a_different_courier_cannot_cancel_someone_elses_order(delivery_order, courier_user):
+    """Kuryer o'ziga biriktirilmagan buyurtmani bekor qila olmasligi kerak."""
+    from django.contrib.auth.models import User
+
+    delivery_order.advance(Order.Status.PREPARING)
+    delivery_order.accept(courier_user)
+    other_courier = User.objects.create_user(username="boshqa_kuryer2", password="x")
+    with pytest.raises(OrderTransitionError):
+        delivery_order.advance(Order.Status.CANCELLED, staff_user=other_courier, is_courier=True)
+    delivery_order.refresh_from_db()
+    assert delivery_order.status == Order.Status.ACCEPTED
 
 
 @pytest.mark.parametrize("terminal_status", [Order.Status.DELIVERED, Order.Status.CANCELLED])

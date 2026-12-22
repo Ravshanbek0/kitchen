@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Plus, Sparkles, Truck, ChefHat, ShieldCheck, 
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SectionTitle from "../components/SectionTitle";
+import FoodImage from "../components/FoodImage";
 import { useRestaurant } from "../context/RestaurantContext";
 import { useApp } from "../context/AppContext";
 import { formatPrice } from "../data/products";
@@ -17,7 +18,10 @@ export default function Home() {
   const { menu, categories, banners } = useRestaurant();
   const { addToCart } = useApp();
   const popular = menu.filter((p) => p.popular).slice(0, 4);
-  const featured = popular[0] || menu[0];
+  // Rasmi bo'lgan taomni afzal ko'ramiz — aks holda bosh sahifa bezagi o'rniga
+  // bo'sh "rasm yo'q" ko'rinishi chiqib qolishi mumkin (restoran hali rasm
+  // qo'ymagan taomni "popular" qilib belgilagan bo'lsa ham).
+  const featured = popular.find((p) => p.imageUrl) || popular[0] || menu.find((p) => p.imageUrl) || menu[0];
 
   // Har bir kategoriya uchun generik ikonka o'rniga shu kategoriyadagi haqiqiy taom
   // rasmi ko'rsatiladi — iloji boricha "popular" belgilangan taom tanlanadi.
@@ -36,7 +40,7 @@ export default function Home() {
       <h1 className="food-hero-title">Bugun nima yeymiz?</h1>
       <div className="food-hero-visual">
         <div className="food-hero-image">
-          {featured?.imageUrl ? <img src={featured.imageUrl} alt={featured.name}/> : <div className="hero-image-placeholder"><Utensils size={40}/></div>}
+          <FoodImage src={featured?.imageUrl} alt={featured?.name} size={40}/>
         </div>
         {featured && <div className="food-hero-card">
           <span className="food-hero-card-badge"><Sparkles size={15}/></span>
@@ -64,7 +68,7 @@ export default function Home() {
         {categories.map((c) => {
           const thumb = categoryThumb.get(c);
           return <Link to={`/menu?category=${encodeURIComponent(c)}`} className="category-tile" key={c}>
-            <span className="category-thumb">{thumb ? <img src={thumb.imageUrl} alt="" loading="lazy"/> : <Utensils size={22}/>}</span>
+            <span className="category-thumb">{thumb ? <FoodImage src={thumb.imageUrl} size={20}/> : <Utensils size={22}/>}</span>
             <b>{c}</b>
           </Link>;
         })}

@@ -308,12 +308,15 @@ export default function App() {
   // haqiqiy manba — boshqa joyda soxta (mock) buyurtma yo'q.
   const seenRef = useRef(new Map());
   const firstTickRef = useRef(true);
+  // So'nggi 90 kunlik oyna — Hisobotlar/Mijozlar shu oraliqdagi ma'lumot bilan ishlaydi,
+  // lekin har 3 soniyalik so'rov endi restoranning butun tarixini qayta yuklamaydi.
+  const ordersSinceRef = useRef(new Date(Date.now() - 90 * 86400000).toISOString());
   useEffect(() => {
     if (!auth) return undefined;
     let cancelled = false;
     const tick = async () => {
       try {
-        const fresh = await api.listOrders();
+        const fresh = await api.listOrders(ordersSinceRef.current);
         if (cancelled) return;
         const prevSeen = seenRef.current;
         const nextSeen = new Map();

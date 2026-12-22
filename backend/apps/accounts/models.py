@@ -1,5 +1,6 @@
 import random
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -8,6 +9,16 @@ from django.utils import timezone
 
 def generate_customer_token():
     return secrets.token_urlsafe(24)
+
+
+# Mijoz tokeni muddatsiz emas — har safar OTP bilan tasdiqlanganda shuncha muddatga uzaytiriladi.
+# Shu orqali eski, ishlatilmayotgan qurilmadagi (yoki qayerdandir ko'rib qolingan) token
+# abadiy amal qilib qolmaydi; mijoz oddiy ishlatishda esa qayta login qilmasdan davom etaveradi.
+CUSTOMER_TOKEN_LIFETIME_DAYS = 90
+
+
+def default_customer_token_expiry():
+    return timezone.now() + timedelta(days=CUSTOMER_TOKEN_LIFETIME_DAYS)
 
 
 class Restaurant(models.Model):
@@ -172,10 +183,15 @@ class Customer(models.Model):
     name = models.CharField(max_length=120, blank=True, default="")
     is_verified = models.BooleanField(default=False)
     token = models.CharField(max_length=64, unique=True, default=generate_customer_token)
+    token_expires_at = models.DateTimeField(default=default_customer_token_expiry)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.phone
+
+    @property
+    def token_is_valid(self):
+        return self.token_expires_at > timezone.now()
 
 
 class OtpCode(models.Model):

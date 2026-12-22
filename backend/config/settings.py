@@ -46,6 +46,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Render kabi joylarda static fayllarni (admin, DRF browsable API) alohida server
+    # (nginx/CDN) sozlamasdan to'g'ridan-to'g'ri Django orqali xizmat qilish uchun.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -75,14 +78,23 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+import dj_database_url
+
+# Localda DATABASE_URL berilmasa — SQLite (o'zgarishsiz). Production'da (Render va h.k.)
+# DATABASE_URL env-o'zgaruvchisi orqali tashqi Postgres'ga (masalan, Neon) ulanadi —
+# Render'ning bepul web-xizmatlarida doimiy disk yo'q, shuning uchun SQLite fayli har
+# qayta ishga tushganda yo'qolib ketadi.
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+    )
 }
 
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+]
 
 LANGUAGE_CODE = "uz"
 TIME_ZONE = "Asia/Tashkent"
@@ -90,6 +102,11 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Foydalanuvchi yuklagan rasmlar (menyu, banner, restoran logotipi) shu yerga tushadi.
@@ -121,6 +138,12 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 # customerApp :5173, delivery :5174, kassa :5175, admin :5176, platform :5178
 CORS_ALLOW_ALL_ORIGINS = env_bool("CORS_ALLOW_ALL_ORIGINS", True)  # demo — productionda False + CORS_ALLOWED_ORIGINS
 
+# Standart ro'yxatga qo'shimcha: customerApp buyurtmani kuzatishda mijoz tokenini
+# ?token= o'rniga shu sarlavhada yuboradi (server/proksi loglarida ochiq qolmasligi uchun).
+from corsheaders.defaults import default_headers  # noqa: E402
+
+CORS_ALLOW_HEADERS = list(default_headers) + ["x-customer-token"]
+
 REST_FRAMEWORK = {
     # Standart: ochiq (mijozga qaratilgan ommaviy endpointlar uchun).
     # Xodimlarga tegishli endpointlar JWT talab qiladi (pastga qarang) — permission_classes
@@ -130,6 +153,13 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Parol/OTP taxmin qilishdan himoya — faqat shu nomlangan scope'larga ega view'larga
+    # qo'llanadi (throttle_classes orqali), barcha endpointlarga emas.
+    "DEFAULT_THROTTLE_RATES": {
+        "otp_request": "10/hour",
+        "otp_verify": "10/min",
+        "staff_login": "10/min",
+    },
 }
 
 SPECTACULAR_SETTINGS = {

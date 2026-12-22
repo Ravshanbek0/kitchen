@@ -24,6 +24,29 @@ class InitiatePaymentView(APIView):
         order = Order.objects.filter(order_id=order_id).first()
         if not order:
             return Response({"error": "Buyurtma topilmadi"}, status=status.HTTP_404_NOT_FOUND)
+
+        # order_id ketma-ket va taxmin qilish oson ("QZ-5001", "QZ-5002", ...), shuning uchun
+        # uning o'zi ruxsat hisoblanmaydi: faqat (a) shu restoran xodimi (JWT), yoki (b) aynan
+        # shu buyurtmani yaratgan mijozning o'zi (customerToken mos kelsa) to'lov boshlashi mumkin.
+        profile = getattr(request.user, "profile", None)
+        is_staff_owner = bool(
+            profile and profile.is_active and profile.restaurant_id == order.restaurant_id
+        )
+        customer_token = request.data.get("customerToken") or ""
+        is_customer_owner = bool(
+            order.customer_id
+            and customer_token
+            and order.customer.token == customer_token
+            and order.customer.token_is_valid
+        )
+        if not (is_staff_owner or is_customer_owner):
+            return Response({"error": "Bu buyurtmaga ruxsat yo'q"}, status=status.HTTP_403_FORBIDDEN)
+
+        # Idempotentlik: buyurtma allaqachon to'langan bo'lsa, qayta-qayta chaqirilsa ham
+        # yangi "to'landi" yozuvi yaratilmaydi.
+        if order.is_paid:
+            return Response({"error": "Bu buyurtma allaqachon to'langan"}, status=status.HTTP_409_CONFLICT)
+
         try:
             provider = get_provider(provider_name)
             result = provider.initiate(order)

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Save, Store, Copy, ExternalLink, Loader2 } from "lucide-react";
 
-const CUSTOMER_APP_URL = import.meta.env.VITE_CUSTOMER_APP_URL || "http://localhost:5173";
+const CUSTOMER_APP_URL = import.meta.env.VITE_CUSTOMER_APP_URL || "http://localhost:5181";
 const DEFAULT_TOGGLES = { notify: true, online: true, autoReceipt: false, demo: true };
 
 export default function Settings({ onSave, notify, restaurant, settings }) {
