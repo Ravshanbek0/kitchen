@@ -380,7 +380,17 @@ document.documentElement.classList.add("js");
 /* ---------- Sozlamalar ---------- */
 const BACKEND = "https://qozon-backend.onrender.com";
 const SLUG = "777-oshxona";
-const APP = n => `https://qozon-restoran-${n}.vercel.app`;
+// Vercel'dagi haqiqiy loyiha manzillari
+const URLS = {
+  mijoz:"https://qozon-app.vercel.app",
+  admin:"https://qozon-restoran-admin.vercel.app",
+  kassa:"https://qozon-kassa.vercel.app",
+  oshxona:"https://qozon-oshxon-screen.vercel.app",
+  ofitsiant:"https://qozon-afitsant.vercel.app",
+  kuryer:"https://qozon-kuryer.vercel.app",
+  ombor:"https://qozon-ombor.vercel.app"
+};
+const APP = n => URLS[n];
 const ROLES = [
   { k:"mijoz", ic:"bag", t:"Mijoz", d:"Buyurtma beruvchi mijoz ko'zi bilan: menyu, savat, to'lov va buyurtmani kuzatish.", url:APP("mijoz")+"/r/"+SLUG, note:"Istalgan telefon raqam kiriting — demo rejimda tasdiqlash kodi ekranning o'zida chiqadi." },
   { k:"admin", ic:"chart", t:"Restoran admini", d:"Menyu va narxlar, xodimlar, stollar, hisobot va statistika — restoranning boshqaruv markazi.", url:APP("admin"), cred:["777_admin","777admin_1234"] },
